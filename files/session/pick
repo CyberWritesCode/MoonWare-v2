@@ -1,0 +1,9 @@
+#!/bin/bash
+# Pick a colour from the screen, copy its hex code and show it on the MoonWare deck.
+here=$(dirname "$(realpath "$0")")
+pidof hyprpicker >/dev/null && exit 0
+# No -q here: it hides the picked colour as well.
+hex=$(hyprpicker -b -r -f hex 2>/dev/null | grep -oiE '#[0-9a-f]{6}' | head -1)
+[[ -n $hex ]] || exit 0   # cancelled with Escape
+printf %s "${hex^^}" | wl-copy
+exec "$here/osd" colour "${hex^^}"

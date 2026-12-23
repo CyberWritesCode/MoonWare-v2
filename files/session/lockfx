@@ -1,0 +1,21 @@
+#!/usr/bin/python3
+"""Dogtown experiment: short glitch bursts on the lock screen. Started by session/lock.
+
+Only writes four small text files that labels in hypr/hyprlock-dogtown.conf read
+on a timer. Never signal hyprlock: its SIGUSR2 handler allocates memory and
+crashed the lock screen in testing.
+"""
+import os,random,time
+from pathlib import Path
+R=Path(os.environ['XDG_RUNTIME_DIR'])
+def put(n,s):
+    t=R/f'mw-fx-{n}.new';t.write_text(s+'\n');t.replace(R/f'mw-fx-{n}')
+def noise():return ''.join(random.choice('▇▇▇▆▅  ░▒') for _ in range(random.randrange(14,46)))
+def clear():
+    for n in range(4):put(n,' ')
+clear();time.sleep(2)
+while True:
+    for _ in range(random.choice((2,3))):
+        now=time.strftime('%H:%M')
+        put(0,now);put(1,random.choice((now,' ')));put(2,noise());put(3,noise());time.sleep(.17)
+    clear();time.sleep(random.uniform(6,14))

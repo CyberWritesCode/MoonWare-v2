@@ -27,5 +27,6 @@ case "${1:-}" in
     show)        audio volume $out ;;
     keys)        show keys ;;
     player)      show player ;;
-    *) echo 'Usage: osd volume-up|volume-down|mute|mic-mute|light-up|light-down|show|keys|player' >&2; exit 2 ;;
+    colour)      show colour "$2" ;;
+    *) echo 'Usage: osd volume-up|volume-down|mute|mic-mute|light-up|light-down|show|keys|player|colour HEX' >&2; exit 2 ;;
 esac

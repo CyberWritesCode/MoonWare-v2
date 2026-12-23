@@ -7,7 +7,7 @@
 set -euo pipefail
 
 REPO=https://github.com/CyberWritesCode/MoonWare-v2/archive/refs/heads/main.tar.gz
-PKGS=(hyprland hyprlock hypridle hyprsunset hyprshutdown hyprpolkitagent quickshell awww waybar swaync rofi kitty fish
+PKGS=(hyprland hyprlock hypridle hyprsunset hyprpicker hyprshutdown hyprpolkitagent quickshell awww waybar swaync rofi kitty fish
  grim slurp wl-clipboard cliphist wf-recorder ffmpeg brightnessctl playerctl python python-gobject gtk3 gtk-layer-shell
  ttf-jetbrains-mono-nerd noto-fonts power-profiles-daemon upower pipewire pipewire-audio pipewire-pulse wireplumber pavucontrol
  libnotify xdg-user-dirs xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xorg-xrandr qt6-svg qt6ct lua curl

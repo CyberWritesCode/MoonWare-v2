@@ -264,6 +264,13 @@
     "b": [
      "SUPER+V"
     ]
+   },
+   {
+    "k": "Super + Shift + P",
+    "t": "Pick colour",
+    "b": [
+     "SUPER+SHIFT+P"
+    ]
    }
   ]
  },

@@ -38,10 +38,14 @@ ShellRoot {
     readonly property string focusName: pinned || (Hyprland.focusedMonitor?.name??"")
     function focused() { return Quickshell.screens.find(s=>s.name===focusName)??null }
     // Right after a cold start the focused monitor is not known yet.
-    onFocusNameChanged: { if(shown && !osdScreen) osdScreen=focused(); if(keys && !keyScreen) keyScreen=focused(); if(player && !playerScreen) playerScreen=focused() }
+    onFocusNameChanged: { if(shown && !osdScreen) osdScreen=focused(); if(keys && !keyScreen) keyScreen=focused(); if(player && !playerScreen) playerScreen=focused(); if(picked && !pickScreen) pickScreen=focused() }
     // Leave memory again when unused; session/osd restarts this on demand.
     Timer { id: idle; interval: 180000; running: !root.keys && !root.player; onTriggered: Qt.quit() }
     Timer { id: hide; interval: 1500; onTriggered: root.shown=false }
+    property string picked: ""
+    property var pickScreen: null
+    Timer { id: unpick; interval: 4000; onTriggered: root.picked="" }
+    function rgb(h) { return [1,3,5].map(i=>parseInt(h.substr(i,2),16)) }
     IpcHandler {
         target: "deck"
         function osd(kind: string, level: int, off: bool): void {
@@ -49,6 +53,10 @@ ShellRoot {
             if(!root.shown) root.osdScreen=root.focused()
             root.kind=kind; root.level=Math.max(0,Math.min(100,level)); root.off=off
             root.shown=true; hide.restart(); idle.restart()
+        }
+        function colour(hex: string): void {
+            if(!/^#[0-9A-Fa-f]{6}$/.test(hex)) return
+            root.pickScreen=root.focused(); root.picked=hex; unpick.restart(); idle.restart()
         }
         function keys(): void { if(!root.keys) root.keyScreen=root.focused(); root.keys=!root.keys }
         function player(): void { if(!root.player) root.playerScreen=root.focused(); root.player=!root.player }
@@ -120,6 +128,28 @@ ShellRoot {
             }
             Scanlines {}
         }
+    }
+
+    LazyLoader { active: root.picked!=="" && root.pickScreen!==null
+    PanelWindow {
+        screen: root.pickScreen
+        color: "transparent"
+        WlrLayershell.namespace: "moonware-colour"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        mask: Region { width:0; height:0 }
+        anchors.bottom: true
+        margins.bottom: 82
+        implicitWidth: 380
+        implicitHeight: 112
+        Frame {}
+        Rectangle { x:20;y:20;width:72;height:72;color:root.picked;border.color:root.light;border.width:1 }
+        Label { x:110;y:16;color:root.yellow;font.pixelSize:11;font.letterSpacing:1.5;text:"COLOUR  //  COPIED" }
+        Label { x:110;y:34;font.pixelSize:26;text:root.picked }
+        Label { x:110;y:74;color:root.muted;font.pixelSize:12;text:"RGB  "+root.rgb(root.picked).join("  ") }
+        Scanlines {}
+    }
     }
 
     LazyLoader { active: root.keys && root.keyScreen!==null

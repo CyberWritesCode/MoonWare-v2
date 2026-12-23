@@ -35,6 +35,78 @@ ShellRoot {
         stdout: SplitParser { onRead: s=>root.levels=s }
         onRunningChanged: if(!running) root.levels=""
     }
+    // Experiment 05: windows tear for a moment when they open or close. A fullscreen window on the same workspace turns it off.
+    property var boxes: ({})
+    property var fresh: []
+    signal rip(var box)
+    function snap() { if(lab) { if(scan.running) again.restart(); else scan.running=true } }
+    Timer { id: again; interval: 40; onTriggered: root.snap() }
+    Process {
+        id: scan
+        command: ["hyprctl","clients","-j"]
+        stdout: StdioCollector { onStreamFinished: {
+            let next={}
+            try {
+                const all=JSON.parse(text), full=all.filter(c=>c.fullscreen>=2).map(c=>c.workspace.id)
+                for(const c of all) if(c.mapped && !c.hidden) next[c.address]={x:c.at[0],y:c.at[1],w:c.size[0],h:c.size[1],ws:c.workspace.id,full:full.includes(c.workspace.id)}
+            } catch(e) { return }
+            root.boxes=next
+            for(const a of root.fresh) if(next[a]) root.rip(next[a])
+            root.fresh=[]
+        } }
+    }
+    onLabChanged: { boxes={}; fresh=[]; snap() }
+    Connections {
+        target: Hyprland
+        enabled: root.lab
+        function onRawEvent(e) {
+            if(e.name==="openwindow") { root.fresh=root.fresh.concat("0x"+e.data.split(",")[0]); again.restart() }
+            else if(e.name==="closewindow") { const b=root.boxes["0x"+e.data]; if(b) root.rip(b); again.restart() }
+            else if(["activewindowv2","movewindowv2","changefloatingmode","fullscreen","workspacev2"].includes(e.name)) again.restart()
+        }
+    }
+    Variants {
+        model: Quickshell.screens
+        Scope {
+            id: rift
+            required property var modelData
+            property var box: null
+            property int frames: 0
+            Connections { target: root; function onRip(b) {
+                const m=Hyprland.monitorFor(rift.modelData)
+                if(b.full || !m || m.activeWorkspace?.id!==b.ws) return
+                rift.box=b; rift.frames=6; beat.restart()
+            } }
+            Timer { id: beat; interval: 45; repeat: true; onTriggered: if(--rift.frames<=0) { stop(); rift.box=null } }
+            LazyLoader {
+                active: rift.box!==null
+                PanelWindow {
+                    screen: rift.modelData
+                    color: "transparent"
+                    anchors { top:true; bottom:true; left:true; right:true }
+                    exclusionMode: ExclusionMode.Ignore
+                    WlrLayershell.namespace: "moonware-glitch"
+                    WlrLayershell.layer: WlrLayer.Overlay
+                    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    mask: Region { width:0; height:0 }
+                    Item {
+                        x: (rift.box?.x??0)-rift.modelData.x; y: (rift.box?.y??0)-rift.modelData.y
+                        width: rift.box?.w??0; height: rift.box?.h??0
+                        Repeater {
+                            model: 16
+                            Rectangle {
+                                required property int index
+                                readonly property real a: { rift.frames; return Math.random() }
+                                readonly property real b: { rift.frames; return Math.random() }
+                                x: (a*.7-.08)*parent.width; y: b*parent.height; width: parent.width*(.12+b*.4); height: 2+a*22
+                                color: ["#05070c",root.accent,root.hot][index%3]; opacity: (index%3 ? .55 : .85)*Math.min(1,rift.frames/3)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     Variants {
         model: Quickshell.screens
         Scope {

@@ -6,7 +6,18 @@ This is one person's setup, shared so friends can try it. Use a virtual machine.
 
 ## Try it
 
-1. Create a VM with 4 GB of RAM and 20 GB of disk. Use the `virtio` display adapter, with 3D acceleration if your VM software has it. Boot the Arch ISO and run `archinstall`: pick the "minimal" profile, create a user with sudo rights, and choose NetworkManager for the network. Then reboot into the installed system. The MoonWare command does not work from the live image.
+1. Create a VM with 4 GB of RAM (8 is better), 4 CPUs, 25 GB of disk, EFI on and Secure Boot off. Turn on 3D acceleration if your VM software has it. Boot the normal Arch ISO and run `archinstall`. It can take a minute to open. Set these and leave the rest alone:
+
+   | Menu | Choose |
+   | --- | --- |
+   | Mirrors and repositories | Select regions, then your country: `/` searches, Space ticks, Enter confirms. **Do not skip this**, the default server can be 50 times slower. |
+   | Disk configuration | Partitioning, best-effort default layout, the disk, `ext4` |
+   | Authentication | User account, Add a user, sudo **Yes**, then Confirm and exit |
+   | Profile | Type, Minimal |
+   | Network configuration | Use Network Manager (default backend) |
+   | Timezone | Yours. The night light follows it. |
+
+   Leave submenus with **← Back**. Choose Install, then **Yes** (it starts on No). When it is done, exit, run `poweroff`, remove the ISO from the VM and start it again. The MoonWare command does not work from the live image.
 2. Log in as your normal user and run:
 
 ```sh
@@ -15,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/CyberWritesCode/MoonWare-v2/main/in
 
 3. Reboot and choose **MoonWare v2**.
 
-It downloads about 700 MB. If that crawls, put a mirror near you at the top of `/etc/pacman.d/mirrorlist` and run it again.
+It downloads about 600 MB. If that crawls, put a mirror near you at the top of `/etc/pacman.d/mirrorlist` and run it again.
 
 You can read [install.sh](install.sh) first. It updates the system, installs packages from the official Arch repos, copies MoonWare into your home folder, adds a session and sets up the SDDM login screen. If you already use another login manager, it is left alone.
 
