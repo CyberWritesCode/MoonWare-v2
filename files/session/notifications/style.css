@@ -1,0 +1,24 @@
+@import url("../accent/gtk.css");
+* { font-family: "JetBrainsMono Nerd Font",monospace; }
+.control-center { background: #0a111f; background-clip: padding-box; color: #e3efff; border: 16px solid transparent; border-image: url("../accent/panel.svg") 16 fill; border-radius: 0; padding: 0; }
+.widget-title { color: @mw_accent; font-weight: 900; font-size: 17px; padding: 6px; }
+.widget-title button, .notification-action, .close-button { color: #e1f3ff; background: #182b41; border-radius: 5px; box-shadow: none; }
+.widget-title button:hover, .close-button:hover { background: #683044; color: #ffdce3; }
+.widget-dnd { background: #101e32; padding: 10px; border-radius: 4px; font-size: 13px; color: #c3d5ed; }
+.widget-dnd switch:checked { background: #047882; }
+.notification-row .notification-background .notification {
+ background: #0a111f; background-clip: padding-box; color: #e1efff; box-shadow: none;
+ border: 16px solid transparent; border-image: url("../accent/panel.svg") 16 fill; border-radius: 0; padding: 0;
+}
+.notification-row .notification-background .notification.low { opacity: 0.85; }
+.notification-row .notification-background .notification.critical { background: #210f1a; background-clip: padding-box; border-image: url("../accent/alert.svg") 16 fill; }
+.notification-row .notification-background .notification .notification-content .summary { color: @mw_accent; font-weight: bold; font-size: 14px; }
+.notification-row .notification-background .notification.critical .notification-content .summary { color:#ff8093; }
+.notification-row .notification-background .notification .notification-content .body { color:#deebfc; font-size: 13px; }
+.notification-row .notification-background .notification .notification-content .time { color: #96b0c9; font-size: 11px; }
+.notification-row, .notification-row .notification-background, .notification-row:hover, .notification-row:focus { background: transparent; box-shadow: none; }
+.notification-row .notification-background .notification .notification-default-action,
+.notification-row .notification-background .notification .notification-default-action:hover { background: transparent; box-shadow: none; border: 0; }
+.notification-group, .notification-group:focus, .notification-group:hover, .notification-group .notification-group-headers,
+.notification-group:focus .notification-group-headers, .notification-group:focus .notification-row .notification-background,
+.notification-group .notification-row:not(:last-child) .notification-background { background: transparent; box-shadow: none; }

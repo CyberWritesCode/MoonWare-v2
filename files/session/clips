@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+import sys,os,subprocess as sp,fcntl
+from pathlib import Path
+os.umask(0o077)
+base=Path(__file__).resolve().parent
+runtime=Path(os.environ['XDG_RUNTIME_DIR'])/'hypr'/os.environ['HYPRLAND_INSTANCE_SIGNATURE']/'mw-clips'
+runtime.mkdir(mode=0o700,parents=True,exist_ok=True)
+db=runtime/'history'
+paused=runtime/'paused'
+hist=['cliphist','-db-path',str(db),'-max-items','80','-preview-width','78']
+def menu(lines,prompt):
+    return sp.run(['rofi','-config',str(base/'rofi/config.rasi'),'-dmenu','-no-custom','-p',prompt],input=lines,stdout=sp.PIPE).stdout.rstrip(b'\n')
+def entries():
+    if not db.exists():return b''
+    return sp.check_output(hist+['list'])
+def store():
+    if paused.exists() or os.getenv('CLIPBOARD_STATE','data')!='data':return
+    text=sys.stdin.buffer.read(65537)
+    if not text.strip() or len(text)>65536 or b'\0' in text or b'PRIVATE KEY-----' in text:return
+    types=sp.run(['wl-paste','--list-types'],capture_output=True,timeout=2)
+    if types.returncode or any(tag in types.stdout.lower() for tag in [b'password',b'secret',b'sensitive',b'keepass',b'concealed']):return
+    if not paused.exists():sp.run(hist+['store'],input=text,check=True)
+def main(cmd):
+    if cmd=='watch':
+        with open(runtime/'lock','w') as f:
+            try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:return
+            sp.run(['wl-paste','--type','text','--watch',str(base/'clips'),'store'])
+    elif cmd=='store':store()
+    elif cmd=='open':
+        toggle=b'Resume history' if paused.exists() else b'Pause history'
+        data=entries()
+        choice=menu(data+toggle+b'\nClear history\n','CLIP  /  PAUSED' if paused.exists() else 'CLIP  /  80')
+        if not choice:return
+        if choice==toggle:
+            if paused.exists():paused.unlink()
+            else:paused.touch()
+        elif choice==b'Clear history':
+            if menu(b'Cancel\nClear saved text\n','CONFIRM')==b'Clear saved text' and db.exists():
+                sp.run(hist+['wipe'],check=True)
+        elif choice in data.splitlines():
+            text=sp.check_output(hist+['decode'],input=choice)
+            sp.run(['wl-copy','--type','text/plain;charset=utf-8'],input=text,check=True)
+if __name__=='__main__':main(sys.argv[1])

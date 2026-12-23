@@ -1,0 +1,53 @@
+#!/usr/bin/python3
+"""Recolour MoonWare to match a wallpaper: tint night-city|pacifica|kabuki|dogtown.
+
+Writes session/accent/*, then refreshes running parts only if something changed.
+Red stays red everywhere it means an alert.
+Dogtown is the test zone: deck.json carries lab=true there, and experiments
+must check it so that any other wallpaper switches them off.
+"""
+import json,os,subprocess as sp,sys
+from pathlib import Path
+D=Path(__file__).resolve().parent;A=D/'accent'
+P={'night-city':dict(accent='#61eaf3',dim='#16323f',hot='#ff526d',pop='#f2e14c'),
+   'pacifica':dict(accent='#5cc8ff',dim='#13304c',hot='#ff5c8a',pop='#6ff5e2'),
+   'kabuki':dict(accent='#ff7ac6',dim='#3a1a38',hot='#b983ff',pop='#f9e45b'),
+   'dogtown':dict(accent='#8dff6a',dim='#17351c',hot='#ff8a3d',pop='#ffd05c')}
+NIGHT={'night-city':'#090f1b','pacifica':'#07121f','kabuki':'#130b1b','dogtown':'#08120d'}   # terminal background
+GREETER=Path('/var/lib/moonware-greeter/theme.conf')   # login screen reads the name only
+def frame(w,h,ink,hot,fill,c=14):
+    lines=''.join(f'<rect x="3" y="{y}" width="{w-6}" height="1"/>' for y in range(4,h-3,3)) if h>100 else ''
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+<path d="M1 {c}L{c} 1H{w-1}V{h-c}L{w-c} {h-1}H1Z" fill="{fill}" fill-opacity=".97" stroke="{ink}" stroke-opacity=".6" stroke-width="1.5"/>
+<g fill="#000" fill-opacity=".16">{lines}</g>
+<path d="M{c} 1H{c+(110 if w>200 else 14)}V4H{c}Z" fill="{ink}"/><path d="M{w-c-(70 if w>200 else 12)} {h-4}H{w-c}V{h-1}H{w-c-(70 if w>200 else 12)}Z" fill="{hot}"/>
+</svg>
+'''
+def main(name,live):
+    p=P[name];x={k:v[1:] for k,v in p.items()}
+    files={
+     'gtk.css':''.join(f'@define-color mw_{k} {v};\n' for k,v in p.items()),
+     'rofi.rasi':'* {\n'+''.join(f'    {k}: {v};\n' for k,v in p.items())+'}\n',
+     'lock.conf':''.join(f'${k} = rgb({v})\n' for k,v in x.items())+f'$edge = rgba({x["accent"]}66)\n',
+     'deck.json':json.dumps(p|{'lab':name=='dogtown','name':name})+'\n','border':x['accent']+'\n'+x['hot']+'\n',
+     'kitty.conf':f'background {NIGHT[name]}\ncursor_text_color {NIGHT[name]}\ncursor {p["accent"]}\nurl_color {p["accent"]}\nselection_background {p["accent"]}\nselection_foreground {NIGHT[name]}\nactive_tab_background {p["accent"]}\nactive_tab_foreground {NIGHT[name]}\ninactive_tab_background {p["dim"]}\n',
+     'launcher.svg':frame(610,470,p['accent'],p['hot'],'#0a101d'),
+     'panel.svg':frame(60,60,p['accent'],p['hot'],'#0a111f'),
+     'alert.svg':frame(60,60,'#ff526d','#ff526d','#210f1a')}
+    A.mkdir(exist_ok=True);changed=False
+    for n,s in files.items():
+        f=A/n
+        if f.exists() and f.read_text()==s:continue
+        t=A/('.'+n);t.write_text(s);t.replace(f);changed=True
+    try:
+        if GREETER.parent.is_dir():GREETER.write_text(f'[General]\ndistrict={name}\n')
+    except OSError as e:print('Login screen not updated:',e,file=sys.stderr)
+    if live:sp.run([str(D/'crt'),'sync'],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+    if not (live and changed):return
+    border='hl.config({general={col={active_border={colors={"rgb(%s)","rgb(415075)","rgb(%s)"},angle=25}}}})'%(x['accent'],x['hot'])
+    for cmd in (['hyprctl','eval',border],['pkill','-USR2','-x','waybar'],['swaync-client','-rs'],['pkill','-USR1','-x','kitty']):
+        try:sp.run(cmd,timeout=3,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+        except (OSError,sp.SubprocessError):pass
+if __name__=='__main__':
+    if len(sys.argv)<2 or sys.argv[1] not in P:sys.exit('Usage: tint '+'|'.join(P)+' [--files]')
+    main(sys.argv[1],'--files' not in sys.argv)

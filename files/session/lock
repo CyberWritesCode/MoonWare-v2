@@ -1,0 +1,16 @@
+#!/bin/bash
+# Lock with the v2 theme. After a successful unlock, play the RELIC wake
+# heartbeat (visual only, click-through, 1.8 s). Never dispatches power actions.
+pidof hyprlock >/dev/null && exit 0
+# Match the lock background to the current wallpaper.
+cache="$HOME/.cache/moonware-v2"
+wall="$HOME/MoonWare-v2/session/walls/$(cat "$cache/current" 2>/dev/null || echo night-city).png"
+[[ -f $wall ]] && ln -sfn "$wall" "$cache/lock.png"
+# Level bars for the lock screen, from the output monitor, only while locked.
+ln -sfn "$XDG_RUNTIME_DIR/mw-bars" "$cache/bars"
+"$HOME/MoonWare-v2/session/nowplaying" --lock >/dev/null 2>&1 & bars=$!
+hyprlock -c "$HOME/MoonWare-v2/session/hypr/hyprlock.conf"; status=$?
+kill "$bars" 2>/dev/null
+(( status == 0 )) || exit "$status"
+[[ -x $HOME/.local/bin/moonware-fx ]] && "$HOME/.local/bin/moonware-fx" wake >/dev/null 2>&1
+exit 0

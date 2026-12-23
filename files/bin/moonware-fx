@@ -1,0 +1,10 @@
+#!/bin/bash
+# Visuals only. This command never dispatches a power action.
+case "${1:-}" in
+  wake|shutdown|restart|suspend|hibernate) export MOONWARE_FX="$1" ;;
+  *) echo 'Usage: moonware-fx wake|shutdown|restart|suspend|hibernate' >&2; exit 2 ;;
+esac
+if [[ $1 == shutdown && ${MOONWARE_OFFSCREEN:-0} != 1 ]]; then
+    pw-play "$HOME/.config/moonware-power/flatline.wav" >/dev/null 2>&1 &
+fi
+exec timeout 10s qs -n -p "$HOME/.config/moonware-power"

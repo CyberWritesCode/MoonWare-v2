@@ -1,0 +1,36 @@
+@import url("accent/gtk.css");
+* { font-family: "JetBrainsMono Nerd Font"; font-size: 13px; color: #d3e2f5; }
+window { background: transparent; }
+#panel { background: #0a111f; border: 1px solid #335269; border-top: 3px solid @mw_accent; border-radius: 8px; padding: 20px; }
+#logo { color: @mw_accent; font-weight: 900; font-size: 19px; letter-spacing: 1px; }
+#caption { font-size: 11px; color: #9daec6; }
+#title { font-size: 12px; color: @mw_accent; font-weight: bold; letter-spacing: 1px; }
+#value { color: @mw_accent; font-weight: bold; }
+button { padding: 8px 11px; background: #142237; border: 1px solid #22364e; border-radius: 4px; box-shadow: none; text-shadow: none; }
+button label { font-weight: bold; }
+button:hover { background:@mw_dim; border-color:@mw_accent; }
+button:focus { border-color:@mw_accent; }
+button#selected { background: @mw_dim; border-color: @mw_accent; }
+button#selected label { color:@mw_accent; }
+button#danger { background: #321726; border-color: #743248; }
+button#danger label { color:#ff8093; }
+button#danger:hover { background:#542239; border-color:#ff657c; }
+button:disabled label { color:#788294; }
+scale { padding: 9px 5px; }
+scale trough { background:#23374c; border:0; min-height:5px; }
+scale highlight { background:@mw_accent; border:none; }
+scale slider { background:#caf9fc; border:none; box-shadow:none; min-width:10px; min-height:15px; border-radius:2px; }
+#card { padding: 12px; background:#101c2e; border-radius: 5px; }
+#primary { padding: 12px; background: linear-gradient(110deg,@mw_dim,#122132); border-left: 3px solid @mw_accent; border-radius: 4px; }
+progressbar trough { background: #24374a; border: 0; min-height: 7px; border-radius: 2px; }
+progressbar progress { background: linear-gradient(90deg,#297899,@mw_accent); border: 0; min-height: 7px; border-radius: 2px; }
+progressbar#yellow progress { background: #ffd36b; }
+progressbar#red progress { background: #ff526d; }
+/* Calendar popup (session/calendar) */
+#calhead { font-size: 11px; font-weight: bold; color: @mw_accent; letter-spacing: 1px; }
+#calheadwe { font-size: 11px; font-weight: bold; color: #ff8093; letter-spacing: 1px; }
+#calday { color: #d3e2f5; background: #101c2e; border-radius: 3px; }
+#calweekend { color: #ff8093; background: #1a1424; border-radius: 3px; }
+#calout { color: #3c4c62; }
+#calwk { font-size: 11px; color: #4f6b85; }
+#caltoday { color: #0a111f; font-weight: 900; background: @mw_accent; border-radius: 3px; box-shadow: 0 0 8px @mw_accent; }

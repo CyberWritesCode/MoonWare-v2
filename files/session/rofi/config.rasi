@@ -1,0 +1,45 @@
+configuration {
+    show-icons: true;
+    display-drun: "MW  /  RUN";
+    drun-display-format: "{name}";
+}
+@theme "default"
+@import "../accent/rofi.rasi"
+* {
+    font: "JetBrainsMono Nerd Font 12";
+    background: #0a101dfb;
+    foreground: #e0ecf9;
+    background-color: transparent;
+    text-color: @foreground;
+    border-color: #293d51;
+    spacing: 0px;
+}
+window {
+    width: 610px;
+    height: 470px;
+    background-color: transparent;
+    background-image: url("~/MoonWare-v2/session/accent/launcher.svg", both);
+    border: 0px;
+    padding: 22px;
+}
+mainbox { children: [ inputbar, listview ]; spacing: 12px; }
+inputbar {
+    children: [ prompt, entry ];
+    padding: 0px;
+    background-color: #142234;
+    spacing: 12px;
+}
+prompt {
+    background-color: @accent;
+    text-color: #08111b;
+    font: "JetBrainsMono Nerd Font Bold 11";
+    padding: 12px 16px;
+}
+entry { padding: 10px 0px; placeholder: "Type to search…"; placeholder-color: #8ca2bc; }
+listview { lines: 7; fixed-height: true; scrollbar: false; border: 0px; spacing: 3px; }
+element { padding: 9px 14px; spacing: 14px; border: 0px 0px 0px 3px; border-color: transparent; }
+element normal.normal { background-color: transparent; text-color: @foreground; }
+element alternate.normal { background-color: #0f1929; text-color: @foreground; }
+element selected.normal { background-color: @dim; text-color: @accent; border-color: @hot; }
+element-text, element-icon { background-color: inherit; text-color: inherit; vertical-align: 0.5; }
+element-icon { size: 25px; }

@@ -1,0 +1,330 @@
+[
+ {
+  "name": "APPS",
+  "col": 0,
+  "rows": [
+   {
+    "k": "Super + Space",
+    "t": "App launcher",
+    "b": [
+     "SUPER+SPACE",
+     "SUPER+CTRL+RETURN"
+    ]
+   },
+   {
+    "k": "Super + Enter",
+    "t": "Terminal",
+    "b": [
+     "SUPER+RETURN"
+    ]
+   },
+   {
+    "k": "Super + B",
+    "t": "Firefox",
+    "b": [
+     "SUPER+B"
+    ]
+   },
+   {
+    "k": "Super + E",
+    "t": "Files",
+    "b": [
+     "SUPER+E"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "MOONWARE",
+  "col": 0,
+  "rows": [
+   {
+    "k": "Super + /",
+    "t": "This sheet",
+    "b": [
+     "SUPER+SLASH"
+    ]
+   },
+   {
+    "k": "Super + Ctrl + C",
+    "t": "Control center",
+    "b": [
+     "SUPER+CTRL+C"
+    ]
+   },
+   {
+    "k": "Super + Ctrl + P",
+    "t": "Power menu",
+    "b": [
+     "SUPER+CTRL+P"
+    ]
+   },
+   {
+    "k": "Super + L",
+    "t": "Lock",
+    "b": [
+     "SUPER+L"
+    ]
+   },
+   {
+    "k": "Super + N",
+    "t": "Notifications",
+    "b": [
+     "SUPER+N"
+    ]
+   },
+   {
+    "k": "Super + R",
+    "t": "RELIC diagnostics",
+    "b": [
+     "SUPER+R"
+    ]
+   },
+   {
+    "k": "Super + H",
+    "t": "RELIC HUD",
+    "b": [
+     "SUPER+H"
+    ]
+   },
+   {
+    "k": "Super + Ctrl + Shift + W",
+    "t": "Next wallpaper",
+    "b": [
+     "SUPER+CTRL+SHIFT+W"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "WINDOWS",
+  "col": 1,
+  "rows": [
+   {
+    "k": "Super + Q",
+    "t": "Close",
+    "b": [
+     "SUPER+Q"
+    ]
+   },
+   {
+    "k": "Super + F",
+    "t": "Fullscreen",
+    "b": [
+     "SUPER+F"
+    ]
+   },
+   {
+    "k": "Super + M",
+    "t": "Maximize",
+    "b": [
+     "SUPER+M"
+    ]
+   },
+   {
+    "k": "Super + T",
+    "t": "Float / tile",
+    "b": [
+     "SUPER+T"
+    ]
+   },
+   {
+    "k": "Super + J",
+    "t": "Flip split",
+    "b": [
+     "SUPER+J"
+    ]
+   },
+   {
+    "k": "Super + Arrows",
+    "t": "Move focus",
+    "b": [
+     "SUPER+LEFT",
+     "SUPER+RIGHT",
+     "SUPER+UP",
+     "SUPER+DOWN"
+    ]
+   },
+   {
+    "k": "Super + Alt + Arrows",
+    "t": "Swap windows",
+    "b": [
+     "SUPER+ALT+LEFT",
+     "SUPER+ALT+RIGHT",
+     "SUPER+ALT+UP",
+     "SUPER+ALT+DOWN"
+    ]
+   },
+   {
+    "k": "Super + Shift + Arrows",
+    "t": "Resize",
+    "b": [
+     "SUPER+SHIFT+LEFT",
+     "SUPER+SHIFT+RIGHT",
+     "SUPER+SHIFT+UP",
+     "SUPER+SHIFT+DOWN"
+    ]
+   },
+   {
+    "k": "Super + Left drag",
+    "t": "Move window",
+    "b": [
+     "SUPER+MOUSE:272"
+    ]
+   },
+   {
+    "k": "Super + Right drag",
+    "t": "Resize window",
+    "b": [
+     "SUPER+MOUSE:273"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "WORKSPACES",
+  "col": 1,
+  "rows": [
+   {
+    "k": "Super + 1 – 0",
+    "t": "Go to workspace",
+    "b": [
+     "SUPER+0",
+     "SUPER+1",
+     "SUPER+2",
+     "SUPER+3",
+     "SUPER+4",
+     "SUPER+5",
+     "SUPER+6",
+     "SUPER+7",
+     "SUPER+8",
+     "SUPER+9"
+    ]
+   },
+   {
+    "k": "Super + Shift + 1 – 0",
+    "t": "Send window there",
+    "b": [
+     "SUPER+SHIFT+0",
+     "SUPER+SHIFT+1",
+     "SUPER+SHIFT+2",
+     "SUPER+SHIFT+3",
+     "SUPER+SHIFT+4",
+     "SUPER+SHIFT+5",
+     "SUPER+SHIFT+6",
+     "SUPER+SHIFT+7",
+     "SUPER+SHIFT+8",
+     "SUPER+SHIFT+9"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "CAPTURE",
+  "col": 2,
+  "rows": [
+   {
+    "k": "Super + Print",
+    "t": "Capture menu",
+    "b": [
+     "SUPER+PRINT"
+    ]
+   },
+   {
+    "k": "Super + Alt + S",
+    "t": "Capture area",
+    "b": [
+     "SUPER+ALT+S"
+    ]
+   },
+   {
+    "k": "Super + Shift + Alt + S",
+    "t": "Copy area",
+    "b": [
+     "SUPER+SHIFT+ALT+S"
+    ]
+   },
+   {
+    "k": "Super + Alt + F",
+    "t": "Capture screen",
+    "b": [
+     "SUPER+ALT+F"
+    ]
+   },
+   {
+    "k": "Super + Shift + R",
+    "t": "Record screen",
+    "b": [
+     "SUPER+SHIFT+R"
+    ]
+   },
+   {
+    "k": "Super + V",
+    "t": "Clipboard history",
+    "b": [
+     "SUPER+V"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "DISPLAYS",
+  "col": 2,
+  "rows": [
+   {
+    "k": "Super + Ctrl + Shift + D",
+    "t": "Wake screens",
+    "b": [
+     "SUPER+CTRL+SHIFT+D"
+    ]
+   },
+   {
+    "k": "Super + Ctrl + Shift + C",
+    "t": "CRT (Dogtown)",
+    "b": [
+     "SUPER+CTRL+SHIFT+C"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "MEDIA KEYS",
+  "col": 2,
+  "rows": [
+   {
+    "k": "Volume + / -",
+    "t": "Volume",
+    "b": [
+     "XF86AUDIORAISEVOLUME",
+     "XF86AUDIOLOWERVOLUME"
+    ]
+   },
+   {
+    "k": "Mute / Mic mute",
+    "t": "Toggle mute",
+    "b": [
+     "XF86AUDIOMUTE",
+     "XF86AUDIOMICMUTE"
+    ]
+   },
+   {
+    "k": "Brightness + / -",
+    "t": "Laptop brightness",
+    "b": [
+     "XF86MONBRIGHTNESSUP",
+     "XF86MONBRIGHTNESSDOWN"
+    ]
+   },
+   {
+    "k": "Play / Prev / Next",
+    "t": "Media control",
+    "b": [
+     "XF86AUDIOPLAY",
+     "XF86AUDIOPAUSE",
+     "XF86AUDIONEXT",
+     "XF86AUDIOPREV"
+    ]
+   }
+  ]
+ }
+]

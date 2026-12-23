@@ -1,0 +1,13 @@
+#!/bin/bash
+# MoonWare v2 power actions: play the RELIC animation, then act.
+# The animation is bounded (moonware-fx uses timeout 10s) and its failure
+# never blocks the action. Only the session menu calls this after confirmation.
+case "${1:-}" in suspend|hibernate|restart|shutdown) ;; *) echo 'Usage: power suspend|hibernate|restart|shutdown' >&2; exit 2 ;; esac
+fx="$HOME/.local/bin/moonware-fx"
+[[ -x $fx ]] && "$fx" "$1" >/dev/null 2>&1
+case "$1" in
+  suspend)   exec systemctl suspend ;;
+  hibernate) exec systemctl hibernate ;;
+  restart)   exec systemctl reboot ;;
+  shutdown)  exec systemctl poweroff ;;
+esac

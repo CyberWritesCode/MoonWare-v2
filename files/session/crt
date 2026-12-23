@@ -1,0 +1,13 @@
+#!/bin/bash
+# Dogtown experiment: CRT screen effect. "toggle" flips it, "sync" matches it to the wallpaper.
+here=$(dirname "$(realpath "$0")") on=$HOME/.cache/moonware-v2/crt-on
+lab() { grep -q '"lab": true' "$here/accent/deck.json"; }
+set_shader() { hyprctl eval "hl.config({decoration={screen_shader=\"$1\"}})" >/dev/null; }
+case "${1:-toggle}" in
+    toggle)
+        if ! lab; then notify-send -a MoonWare -u low 'CRT  //  DOGTOWN ONLY' 'Switch to the Dogtown wallpaper first.'; exit 0; fi
+        if [[ -e $on ]]; then rm -f "$on"; else touch "$on"; fi ;;
+    sync) ;;
+    *) echo 'Usage: crt toggle|sync' >&2; exit 2 ;;
+esac
+if lab && [[ -e $on ]]; then set_shader "$here/hypr/crt.frag"; else set_shader ''; fi

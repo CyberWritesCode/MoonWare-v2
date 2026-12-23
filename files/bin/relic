@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -eu
+dir="$HOME/.config/moonware-relic"
+action=${1:-toggle}
+case "$action" in
+    toggle|open|close|hud|status|start) ;;
+    *) echo "Use relic [toggle|open|close|hud|status|start]" >&2; exit 2 ;;
+esac
+test -f "$dir/shell.qml" || exit 1
+if ! qs -p "$dir" ipc show >/dev/null 2>&1; then
+    qs -n -d -p "$dir"
+    for i in {1..25}; do
+        if qs -p "$dir" ipc show >/dev/null 2>&1; then break; fi
+        sleep 0.1
+    done
+fi
+if [[ $action != start ]]; then exec qs -p "$dir" ipc call relic "$action"; fi

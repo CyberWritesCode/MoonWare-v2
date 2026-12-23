@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+import sys,os,datetime,json,subprocess as sp,signal,fcntl
+from pathlib import Path
+os.umask(0o077)
+base=Path(__file__).resolve().parent
+run=Path(os.environ['XDG_RUNTIME_DIR'])/'hypr'/os.environ['HYPRLAND_INSTANCE_SIGNATURE']
+state=run/'mw-recorder'
+def notify(title,body):
+    sp.run(['notify-send','-a','MoonWare','-u','low',title,body],timeout=5)
+def refresh():
+    sp.run(['pkill','-RTMIN+9','-u',str(os.getuid()),'-x','waybar'])
+def recording():
+    try:
+        pid=int(state.read_text())
+        if Path(f'/proc/{pid}/exe').resolve()==Path('/usr/bin/wf-recorder') and str(run/'mw-recorder.log')==str(Path(f'/proc/{pid}/fd/2').resolve()):return pid
+    except (OSError,ValueError):pass
+    return None
+def target():
+    return next(m['name'] for m in json.loads(sp.check_output(['hyprctl','monitors','-j'])) if m['focused'])
+def dest(video):
+    kind='VIDEOS' if video else 'PICTURES'
+    root=Path(sp.check_output(['xdg-user-dir',kind],text=True).strip())
+    if not root.is_absolute() or root==Path.home():root=Path.home()/kind.title()
+    folder=root/('Recordings' if video else 'Screenshots')
+    folder.mkdir(parents=True,exist_ok=True)
+    return folder/(datetime.datetime.now().strftime('MoonWare-%Y%m%d-%H%M%S-%f')+('.mkv' if video else '.png'))
+def main(cmd):
+    pid=recording()
+    if cmd=='badge':
+        print('● REC' if pid else '')
+        return
+    if cmd=='menu':
+        choices={'Area  /  save and copy':'area','Area  /  copy only':'copy','Focused screen  /  save and copy':'screen',('Stop recording' if pid else 'Record focused screen  /  silent'):'record','Clipboard history':'clips'}
+        result=sp.run(['rofi','-config',str(base/'rofi/config.rasi'),'-dmenu','-no-custom','-p','CAPTURE'],input='\n'.join(choices),capture_output=True,text=True)
+        cmd=choices.get(result.stdout.strip())
+        if not cmd:return
+        if cmd=='clips':return sp.run([base/'clips','open'])
+        import time
+        time.sleep(.25)
+    if cmd in ('record','stop'):
+        if pid:
+            os.kill(pid,signal.SIGINT)
+            return
+        if cmd=='stop':return
+        with open(run/'mw-record.lock','w') as lock:
+            try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:return
+            file=dest(True)
+            with open(run/'mw-recorder.log','w') as log:
+                proc=sp.Popen(['wf-recorder','-o',target(),'-c','libx264','-p','preset=veryfast','-x','yuv420p','-f',str(file)],stdout=log,stderr=log)
+                state.write_text(str(proc.pid))
+                try:
+                    refresh()
+                    proc.wait()
+                finally:
+                    state.unlink(missing_ok=True)
+                    refresh()
+            ok=file.exists() and file.stat().st_size>0 and sp.run(['ffprobe','-v','error',str(file)]).returncode==0
+            notify('Recording saved' if ok else 'Recording failed',str(file if ok else run/'mw-recorder.log'))
+        return
+    if cmd=='screen':args=['-o',target()]
+    else:
+        area=sp.run(['slurp'],capture_output=True,text=True)
+        if area.returncode or not area.stdout.strip():return
+        args=['-g',area.stdout.strip()]
+    png=sp.check_output(['grim',*args,'-'])
+    if cmd!='copy':
+        file=dest(False)
+        file.write_bytes(png)
+    sp.run(['wl-copy','--type','image/png'],input=png,check=True)
+    notify('Screenshot copied','Clipboard only' if cmd=='copy' else str(file))
+if __name__=='__main__':
+    try:main(sys.argv[1])
+    except (OSError,sp.SubprocessError,StopIteration) as e:
+        notify('Capture failed',str(e)[:120])
+        raise

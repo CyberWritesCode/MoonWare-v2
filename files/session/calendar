@@ -1,0 +1,130 @@
+#!/usr/bin/python3
+"""MoonWare v2 calendar popup. Click the bar clock to toggle, Escape closes."""
+import os,sys,json,fcntl,signal,calendar,datetime as dt,subprocess as sp
+from pathlib import Path
+import gi
+gi.require_version('Gtk','3.0')
+gi.require_version('GtkLayerShell','0.1')
+from gi.repository import Gtk,Gdk,GLib,GtkLayerShell as Layer
+D=Path(__file__).resolve().parent
+TEST='--test' in sys.argv
+
+# Toggle: a second click closes the open popup.
+lockpath=Path(os.environ['XDG_RUNTIME_DIR'])/'mw-v2-calendar.lock'
+lock=open(lockpath,'a+')
+try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+except BlockingIOError:
+    lock.seek(0)
+    try:os.kill(int(lock.read().strip()),signal.SIGTERM)
+    except (ValueError,OSError):pass
+    sys.exit()
+lock.seek(0);lock.truncate();lock.write(str(os.getpid()));lock.flush()
+
+def read(*cmd):
+    try:return sp.check_output(cmd,text=True,stderr=sp.DEVNULL,timeout=2)
+    except (OSError,sp.SubprocessError):return ''
+def output():
+    """Monitor under the cursor (the bar that was clicked); the first one in test mode."""
+    try:
+        mons=json.loads(read('hyprctl','monitors','-j') or '[]')
+        if TEST:m=mons[0]
+        else:
+            c=json.loads(read('hyprctl','cursorpos','-j'))
+            m=next(m for m in mons if m['x']<=c['x']<m['x']+m['width']/m['scale'] and m['y']<=c['y']<m['y']+m['height']/m['scale'])
+        return Gdk.Display.get_default().get_monitor_at_point(m['x']+1,m['y']+1)
+    except (ValueError,KeyError,StopIteration):return None
+
+today=dt.date.today()
+shown=[today.year,today.month]
+win=Gtk.Window()
+Layer.init_for_window(win)
+Layer.set_namespace(win,'moonware-calendar')
+Layer.set_layer(win,Layer.Layer.OVERLAY)
+Layer.set_keyboard_mode(win,Layer.KeyboardMode.NONE if TEST else Layer.KeyboardMode.EXCLUSIVE)
+Layer.set_anchor(win,Layer.Edge.TOP,True)
+Layer.set_margin(win,Layer.Edge.TOP,8)
+mon=output()
+if mon:Layer.set_monitor(win,mon)
+css=Gtk.CssProvider()
+css.load_from_path(str(D/'center.css'))
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+try:
+    gi.require_version('GLibUnix','2.0');from gi.repository import GLibUnix;_sig=GLibUnix.signal_add
+except (ValueError,ImportError):_sig=GLib.unix_signal_add
+_sig(GLib.PRIORITY_DEFAULT,signal.SIGTERM,lambda:(Gtk.main_quit(),False)[1])
+win.connect('destroy',lambda *_:Gtk.main_quit())
+
+def step(n):
+    y,m=shown;m+=n
+    shown[:]=[y+(m-1)//12,(m-1)%12+1];draw()
+def home():shown[:]=[today.year,today.month];draw()
+def key(w,e):
+    k=e.keyval
+    if k in (Gdk.KEY_Escape,Gdk.KEY_q):win.close()
+    elif k in (Gdk.KEY_Left,Gdk.KEY_Page_Up,Gdk.KEY_h):step(-1)
+    elif k in (Gdk.KEY_Right,Gdk.KEY_Page_Down,Gdk.KEY_l):step(1)
+    elif k in (Gdk.KEY_Up,):step(-12)
+    elif k in (Gdk.KEY_Down,):step(12)
+    elif k in (Gdk.KEY_t,Gdk.KEY_Home,Gdk.KEY_space):home()
+    return True
+def scroll(w,e):
+    if e.direction==Gdk.ScrollDirection.UP:step(-1)
+    elif e.direction==Gdk.ScrollDirection.DOWN:step(1)
+    elif e.direction==Gdk.ScrollDirection.SMOOTH:
+        _,_,dy=e.get_scroll_deltas()
+        if dy:step(1 if dy>0 else -1)
+    return True
+win.connect('key-press-event',key)
+win.add_events(Gdk.EventMask.SCROLL_MASK|Gdk.EventMask.SMOOTH_SCROLL_MASK)
+win.connect('scroll-event',scroll)
+
+panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12);panel.set_name('panel');win.add(panel)
+head=Gtk.Box(spacing=8);panel.pack_start(head,False,False,0)
+clock=Gtk.Label(xalign=0);clock.set_name('logo');head.pack_start(clock,True,True,0)
+date=Gtk.Label(xalign=0);date.set_name('caption');panel.pack_start(date,False,False,0)
+nav=Gtk.Box(spacing=6);panel.pack_start(nav,False,False,0)
+def btn(box,text,fn,tip=None,style=''):
+    b=Gtk.Button(label=text);b.set_name(style);b.connect('clicked',lambda *_:fn())
+    if tip:b.set_tooltip_text(tip)
+    box.pack_start(b,False,False,0);return b
+btn(nav,'‹',lambda:step(-1),'Previous month')
+title=Gtk.Label();title.set_name('title');nav.pack_start(title,True,True,0)
+btn(nav,'›',lambda:step(1),'Next month')
+btn(nav,'◉',home,'Today  ·  T')
+btn(head,'✕',win.close,None,'danger')
+grid=Gtk.Grid(column_spacing=4,row_spacing=4,column_homogeneous=True);grid.set_name('calgrid')
+panel.pack_start(grid,False,False,0)
+foot=Gtk.Label(label='scroll / ← → months   ·   ↑ ↓ years   ·   T today   ·   esc',xalign=0);foot.set_name('caption')
+panel.pack_start(foot,False,False,0)
+
+def cell(text,style,x,y):
+    l=Gtk.Label(label=text);l.set_name(style);l.set_size_request(38,30)
+    grid.attach(l,x,y,1,1)
+def draw():
+    for c in grid.get_children():grid.remove(c)
+    y,m=shown
+    title.set_text(f'{calendar.month_name[m].upper()}   {y}')
+    cell('WK','calhead',0,0)
+    for i,d in enumerate(['MO','TU','WE','TH','FR','SA','SU']):cell(d,'calheadwe' if i>4 else 'calhead',i+1,0)
+    weeks=calendar.Calendar(0).monthdatescalendar(y,m)
+    for r,week in enumerate(weeks,1):
+        cell(f'{week[0].isocalendar()[1]:02}','calwk',0,r)
+        for c,day in enumerate(week):
+            style='caltoday' if day==today else 'calout' if day.month!=m else 'calweekend' if c>4 else 'calday'
+            cell(str(day.day),style,c+1,r)
+    for r in range(len(weeks)+1,7):  # keep height stable across months
+        cell(' ','calout',0,r)
+    grid.show_all()
+def tick():
+    now=dt.datetime.now()
+    clock.set_text(now.strftime('◢  %H:%M'))
+    iso=now.isocalendar()
+    date.set_text(now.strftime('%A  ·  %d %B %Y').upper()+f'   //   WEEK {iso[1]:02}   //   DAY {now.timetuple().tm_yday:03}')
+    global today
+    if now.date()!=today:today=now.date();draw()
+    return True
+tick();draw()
+GLib.timeout_add_seconds(5,tick)
+win.show_all()
+if TEST:GLib.timeout_add(2500,win.close)
+Gtk.main()

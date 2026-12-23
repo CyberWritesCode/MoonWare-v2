@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+import os,subprocess as sp,re,time,pathlib,fcntl
+def main():
+ e={k[7:].lower().replace('-','_'):v.lower() for k,v in os.environ.items() if k.startswith('SWAYNC_')}
+ app=e.get('app_name','')
+ if app=='spotify' or e.get('urgency') in ('low','0'):return
+ data=' '.join(e.get(k,'') for k in ('app_name','category','summary'))
+ for pattern,key,sound in [
+ ('battery.*(low|critical|empty)|(low|critical).*battery','POWER','battery-low'),
+ ('critical|error|failed','FAULT','dialog-warning'),
+ ('discord|vesktop|webcord','COMMS','message-new-instant'),
+ ('download|transfer.complete','DOWNLOAD','bell'),
+ ('usb|removable|device.added|device.removed','DEVICE','device-removed' if 'removed' in data else 'device-added'),
+ ('update|upgrade|pacman','UPDATE','system-update')]:
+  if re.search(pattern,data+' '+e.get('urgency','').replace('2','critical')):break
+ else:return
+ for flag in ('-D','-I'):
+  if sp.check_output(['swaync-client',flag],timeout=1).strip()!=b'false':return
+ with open(pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/('relic-'+key),'a+') as f:
+  fcntl.flock(f,fcntl.LOCK_EX)
+  f.seek(0)
+  if time.monotonic()-float(f.read() or '-10')<3:return
+  f.seek(0);f.truncate();f.write(str(time.monotonic()))
+ home=pathlib.Path.home()
+ sp.run(['qs','-p',home/'.config/moonware-relic','ipc','call','relic','transmission',key],timeout=2,capture_output=True)
+ if any(('suppress_sound' in k and v not in ('false','0','')) or ('sound_name' in k or 'sound_file' in k) and v not in ('','(null)') for k,v in e.items()):return
+ sp.run(['pw-play','--volume=1.0',home/'.local/share/sounds/MoonWare/stereo'/(sound+'.oga')],timeout=4)
+try:main()
+except (OSError,ValueError,sp.SubprocessError,KeyError):pass

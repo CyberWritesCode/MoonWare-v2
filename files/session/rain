@@ -1,0 +1,8 @@
+#!/bin/bash
+# Live wallpaper: rain and neon flicker. The shell itself pauses on battery and on busy workspaces.
+dir=$HOME/.config/moonware-rain off=$HOME/.cache/moonware-v2/rain-off
+case "${1:-toggle}" in
+    start) [[ -e $off ]] || qs -n -d -p "$dir" >/dev/null 2>&1 ;;
+    toggle) if [[ -e $off ]]; then rm -f "$off"; exec "$0" start; else touch "$off"; qs kill -p "$dir" >/dev/null 2>&1; fi; exit 0 ;;
+    *) echo 'Usage: rain start|toggle' >&2; exit 2 ;;
+esac

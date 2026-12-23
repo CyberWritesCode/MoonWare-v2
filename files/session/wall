@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$HOME/MoonWare-v2/session"
+export XDG_CACHE_HOME="$HOME/.cache/moonware-v2"
+mkdir -p "$XDG_CACHE_HOME"
+exec 9>"$XDG_RUNTIME_DIR/mw-wall.lock"
+flock -n 9 || exit 0
+name=$(cat "$XDG_CACHE_HOME/current" 2>/dev/null || echo night-city)
+case "$name" in night-city|pacifica|kabuki|dogtown) ;; *) name=night-city;; esac
+if ! awww query -n mw2 >/dev/null 2>&1; then
+ awww-daemon -n mw2 --no-cache 9>&- >"$XDG_CACHE_HOME/wall.log" 2>&1 &
+ for i in {1..50}; do awww query -n mw2 2>/dev/null | grep -q 'x' && break; sleep .1; done
+fi
+case "${1:-restore}" in
+ next) case "$name" in night-city) name=pacifica;; pacifica) name=kabuki;; kabuki) name=dogtown;; dogtown) name=night-city;; esac ;;
+ night-city|kabuki|pacifica|dogtown) name=$1;;
+esac
+awww img -n mw2 "$PWD/walls/$name.png" -t fade --transition-duration 0.42 --transition-fps 30
+echo "$name" >"$XDG_CACHE_HOME/current"
+"$PWD/tint" "$name" 9>&- || true

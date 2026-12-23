@@ -1,0 +1,39 @@
+@import url("../accent/gtk.css");
+* { font-family: "JetBrainsMono Nerd Font", monospace; font-weight: bold; font-size: 13px; min-height: 0; border-radius: 0; }
+window#waybar { background: transparent; color: #e6f2ff; }
+window#waybar.panel { background: rgba(8,13,24,0.96); border-bottom: 1px solid #263948; }
+#custom-brand { background-image: linear-gradient(110deg,@mw_accent 90%,#162b40 90%,#162b40 94%,@mw_accent 94%,@mw_accent 96%,transparent 96%); color: #08101b; padding: 0 32px 0 15px; }
+#workspaces button, #taskbar button { padding: 0 10px; color: #9caec6; border: 0; border-bottom: 2px solid transparent; background: transparent; box-shadow: none; text-shadow: none; }
+#workspaces button.empty { color: #64778c; }
+#workspaces button.active, #taskbar button.active { background-image: linear-gradient(transparent,@mw_dim); color: @mw_accent; border-bottom-color: @mw_accent; }
+#workspaces button.urgent { color: #ff6078; border-color: #ff6078; }
+#workspaces button:hover, #taskbar button:hover, #custom-terminal:hover, #custom-files:hover, #custom-games:hover, #custom-bell:hover { background: #233446; color: #ffffff; }
+#clock { font-size: 14px; padding: 0 22px; background-image: linear-gradient(110deg, transparent 6%,#111f31 6%,#111f31 94%,transparent 94%); }
+#tray,#network,#pulseaudio,#battery { padding: 0 12px; }
+#network,#battery { color: @mw_accent; }
+#battery.warning { color: #ffd363; }
+#battery.critical { color: #ff6078; }
+#custom-session { padding: 0 17px 0 23px; color: #ff647b; font-size: 16px; background-image: linear-gradient(110deg,transparent 16%,#321926 16%); }
+#power-profiles-daemon { padding: 0 10px; margin: 6px 3px; background: @mw_dim; color: @mw_accent; border-left: 2px solid @mw_accent; }
+#power-profiles-daemon.power-saver { color: #91f6af; background: #112d29; border-color: #91f6af; }
+#power-profiles-daemon.performance { color: #ff7184; background: #291722; border-color: #ff526d; }
+window#waybar.dock .modules-center { background: rgba(9,15,27,0.97); border: 1px solid #354759; border-radius: 7px; padding: 0 4px; }
+#custom-launch { color: @mw_hot; border-bottom: 2px solid @mw_hot; padding: 0 13px; }
+#taskbar { margin: 0 6px; }
+#custom-terminal,#custom-games,#custom-files,#custom-bell { color: #b7cde4; padding: 0 12px; font-size: 17px; }
+#custom-terminal { border-left: 1px solid #26394d; color: @mw_accent; }
+#custom-games { color: #ffd677; }
+tooltip { background: #0c1523; border: 1px solid #365567; border-radius: 4px; }
+tooltip label { color: #daedf5; padding: 4px; }
+#custom-center { padding: 0 11px; color: @mw_accent; font-size: 17px; }
+#custom-center:hover { background: @mw_dim; }
+#custom-capture { color: @mw_accent; font-size: 17px; padding: 0 11px; }
+#custom-capture:hover { background: @mw_dim; }
+#custom-record { color: #ff657d; background: #381522; padding: 0 12px; margin: 5px 3px; border-left: 2px solid #ff526d; }
+#custom-record.empty { margin: 0; padding: 0; border: 0; }
+#custom-nowplaying { padding: 0 14px; margin: 6px 8px; font-size: 12px; color: @mw_pop; background: #17170f; border-left: 2px solid @mw_pop; }
+#custom-nowplaying.paused { color: #8d8a6a; border-color: #5c5628; }
+#custom-nowplaying.empty { margin: 0; padding: 0; border: 0; background: transparent; }
+#custom-night { padding: 0 11px; color: #7f93ab; font-size: 16px; }
+#custom-night.on { color: #ffb86b; }
+#custom-night:hover { background: @mw_dim; }

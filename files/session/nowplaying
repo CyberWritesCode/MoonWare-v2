@@ -1,0 +1,97 @@
+#!/usr/bin/python3
+"""Waybar now-playing: Spotify track plus small level bars.
+
+Bars come from the output monitor (never the microphone), only while music
+plays on AC power. Audio is analysed in memory and never stored.
+"""
+import html,json,math,os,select,signal,subprocess as sp,sys,time
+from array import array
+from pathlib import Path
+RATE,FPS=8000,8
+N=RATE//FPS
+BANDS=(70,160,350,750,1500,3000)
+GAIN=(1,1.2,1.8,2.8,4.5,7)
+WIDE=[60*(3600/60)**(i/23) for i in range(24)]   # lock screen
+WGAIN=[1+6*(i/23)**1.6 for i in range(24)]
+GLYPH='▁▂▃▄▅▆▇█'
+FMT='{{status}}\t{{artist}}\t{{title}}\t{{album}}'
+def on_ac():
+    seen=False
+    for p in Path('/sys/class/power_supply').glob('*/online'):
+        try:
+            if p.read_text().strip()=='1':return True
+            seen=True
+        except OSError:pass
+    return not seen
+peak=-40.0
+def levels(raw,bands=BANDS,gain=GAIN):
+    """Band levels 0-7, scaled to the recent peak so quiet tracks still move."""
+    global peak
+    pcm=array('h');pcm.frombytes(raw);dbs=[]
+    for f,g in zip(bands,gain):
+        c=2*math.cos(2*math.pi*f/RATE);a=b=0.0
+        for x in pcm:a,b=x+c*a-b,a
+        mag=math.sqrt(max(0,a*a+b*b-c*a*b))*2/len(pcm)*g
+        dbs.append(20*math.log10(mag/32768+1e-9))
+    peak=max(-55.0,peak-.4,max(dbs))
+    return [max(0,min(7,int((d-peak+30)/30*8))) for d in dbs]
+def short(s,n):return s if len(s)<=n else s[:n-1].rstrip()+'…'
+BARS=Path(os.environ.get('XDG_RUNTIME_DIR','/tmp'))/'mw-bars'
+LOCKED='--lock' in sys.argv
+STREAM='--stream' in sys.argv   # level digits on stdout for the wallpaper visualizer
+def write_bars(new):
+    tmp=BARS.with_suffix('.new');tmp.write_text(''.join(GLYPH[b] for b in new) if new else ' ');tmp.replace(BARS)
+last=None
+def emit(track,bars=None):
+    global last
+    if LOCKED:write_bars(bars);return
+    if STREAM:
+        out=''.join(map(str,bars or [0]*len(WIDE)))
+        if out!=last:print(out,flush=True);last=out
+        return
+    status,artist,title,album=track
+    if status not in('Playing','Paused') or not title:out={'text':'','class':'empty'}
+    else:
+        lead=''.join(GLYPH[b] for b in bars) if bars else '▶' if status=='Playing' else '󰏤'
+        name=short(title,26)+('  /  '+short(artist,18) if artist else '')
+        out={'text':html.escape(f'{lead}  {name}'),'class':status.lower(),
+             'tooltip':html.escape(f'{title}\n{artist}\n{album}')+'\n\nClick for player  ·  Right-click next  ·  Middle-click play/pause'}
+    if out!=last:print(json.dumps(out,ensure_ascii=False),flush=True);last=out
+def main():
+    follow=sp.Popen(['playerctl','-p','spotify','--follow','metadata','--format',FMT],stdout=sp.PIPE,stderr=sp.DEVNULL)
+    rec=None;buf=b'';line=b'';track=['','','',''];hold=[0]*(len(WIDE) if LOCKED or STREAM else len(BANDS));retry=ac_at=0;ac=on_ac()
+    def stop():
+        nonlocal rec,buf
+        if rec:rec.terminate();rec.wait();rec=None
+        buf=b''
+    signal.signal(signal.SIGTERM,lambda *_:sys.exit())
+    try:
+        emit(track)
+        while True:
+            now=time.monotonic()
+            if now-ac_at>5:ac=on_ac();ac_at=now
+            want=track[0]=='Playing' and ac
+            if want and not rec and now>=retry:
+                rec=sp.Popen(['pw-record','--raw','--rate',str(RATE),'--channels','1','--format','s16','-P','{ stream.capture.sink=true node.name=moonware-bars }','-'],stdout=sp.PIPE,stderr=sp.DEVNULL)
+            if rec and not want:stop();emit(track)
+            ready=select.select([follow.stdout]+([rec.stdout] if rec else []),[],[],5 if track[0]=='Playing' else None)[0]
+            if follow.stdout in ready:
+                chunk=os.read(follow.stdout.fileno(),65536)
+                if not chunk:return
+                line+=chunk
+                *done,line=line.split(b'\n')
+                for l in done:
+                    f=l.decode('utf-8','replace').split('\t')
+                    track=(f+['']*4)[:4]
+                    emit(track,hold if rec and track[0]=='Playing' else None)
+            if rec and rec.stdout in ready:
+                chunk=os.read(rec.stdout.fileno(),65536)
+                if not chunk:stop();retry=time.monotonic()+30;emit(track);continue
+                buf+=chunk
+                if len(buf)>=N*2:
+                    size=len(buf)//(N*2)*(N*2);new=levels(buf[size-N*2:size],*((WIDE,WGAIN) if LOCKED or STREAM else ()));buf=buf[size:]
+                    hold=[max(a,b-2) for a,b in zip(new,hold)];emit(track,hold)
+    finally:
+        stop();follow.terminate()
+        if LOCKED:BARS.unlink(missing_ok=True)
+if __name__=='__main__':main()

@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+import json,os,subprocess as sp,sys,time
+from pathlib import Path
+def run(*a):
+    return sp.check_output(a,text=True,timeout=3,stderr=sp.DEVNULL).strip()
+def screens():
+    return json.loads(run('hyprctl','monitors','-j'))
+def pick(outputs):
+    return next((d for d in ('HDMI-A-1','eDP-1') if d in outputs),None)
+def sync():
+    for _ in range(3):
+        try:
+            active={m['name'] for m in screens()}
+            lines=[l.split() for l in run('xrandr','--query').splitlines() if ' connected ' in l]
+            preferred=pick(active)
+            if preferred is None:return
+            for line in lines:
+                if line[0]==preferred:
+                    if 'primary' not in line:run('xrandr','--output',preferred,'--primary')
+                    return
+        except (OSError,sp.SubprocessError,ValueError):pass
+        time.sleep(.45)
+def wake():
+    for delay in (0,.8,1.6):
+        time.sleep(delay)
+        try:
+            if delay==0 or any(not m.get('dpmsStatus',True) for m in screens()):
+                run('hyprctl','dispatch','hl.dsp.dpms({action = "on"})')
+        except (OSError,sp.SubprocessError,ValueError):continue
+    sync()
+def mode(hz):
+    if hz not in ('60','144'):raise ValueError('unsupported rate')
+    laptop=next(m for m in screens() if m['name']=='eDP-1')
+    if not any(x.startswith('1920x1080@'+hz+'.') for x in laptop['availableModes']):raise ValueError('mode unavailable')
+    state=Path.home()/'.local/state/moonware-v2/laptop-hz'
+    state.parent.mkdir(parents=True,exist_ok=True)
+    old=state.read_text() if state.exists() else '60'
+    state.write_text(hz)
+    try:
+        run('hyprctl','reload')
+        time.sleep(.55)
+        if run('hyprctl','configerrors') or not any(m['name']=='eDP-1' and round(m['refreshRate'])==int(hz) for m in screens()):
+            raise RuntimeError('unconfirmed display mode')
+    except Exception:
+        state.write_text(old)
+        run('hyprctl','reload')
+        raise
+if __name__=='__main__':
+    cmd=sys.argv[1]
+    if cmd=='sync':time.sleep(.45);sync()
+    elif cmd=='wake':wake()
+    elif cmd=='mode':mode(sys.argv[2])

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=MoonWare v2 (Hyprland)
+Comment=Cyberpunk Hyprland desktop
+Exec=/usr/local/bin/moonware-v2-session
+TryExec=/usr/local/bin/moonware-v2-session
+Type=Application

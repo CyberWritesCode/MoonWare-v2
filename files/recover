@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+"""Snapshot MoonWare v2 session files only. No account data or system files."""
+import os,sys,tarfile,hashlib,time,tempfile,fcntl,ctypes,subprocess,json
+from pathlib import Path
+base=Path(__file__).resolve().parent
+live=base/'session'
+back=base/'backups'
+back.mkdir(exist_ok=True)
+os.umask(0o077)
+lock=open(back/'.lock','w')
+fcntl.flock(lock,fcntl.LOCK_EX)
+def fingerprint(root):
+    h=hashlib.sha256()
+    for p in sorted(root.rglob('*')):
+        if '__pycache__' in p.parts:continue
+        if p.is_symlink():raise ValueError('Unexpected symlink '+str(p))
+        if p.is_file():
+            h.update(str(p.relative_to(root)).encode()+b'\0')
+            h.update(str(p.stat().st_mode & 0o777).encode())
+            h.update(hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+def save():
+    digest=fingerprint(live)
+    dest=back/('v2-'+digest+'.tar.gz')
+    if not dest.exists():
+        with tempfile.NamedTemporaryFile(dir=back) as tmp:
+            with tarfile.open(fileobj=tmp,mode='w:gz',compresslevel=1) as t:
+                t.add(live,arcname='session',filter=lambda i:None if '__pycache__' in i.name.split('/') else i)
+            tmp.flush()
+            os.link(tmp.name,dest)
+    print(dest.name)
+def restore(name,commit):
+    if Path(name).name!=name or not name.startswith('v2-') or not name.endswith('.tar.gz'):raise ValueError('Choose a v2 snapshot')
+    with tempfile.TemporaryDirectory(dir=base) as tmp:
+        with tarfile.open(back/name) as t:t.extractall(tmp,filter='data')
+        new=Path(tmp)/'session'
+        if fingerprint(new)!=name[3:-7]:raise ValueError('Archive verification failed')
+        json.loads((new/'waybar/config.jsonc').read_text())
+        subprocess.run(['luac','-p',new/'hypr/hyprland.lua'],check=True)
+        if commit:
+            save()
+            libc=ctypes.CDLL(None,use_errno=True)
+            if libc.renameat2(-100,os.fsencode(new),-100,os.fsencode(live),2):
+                raise OSError(ctypes.get_errno(),'Session exchange failed')
+            print('Restored. Log in to v2 again.')
+        else:print('Verified',name)
+args=sys.argv[1:]
+if args==['save']:save()
+elif len(args)==2 and args[0] in ('check','restore'):restore(args[1],args[0]=='restore')
+else:print('recover save | check FILE | restore FILE')

@@ -1,0 +1,31 @@
+#!/bin/bash
+# Apply a volume/brightness step, then show it on the MoonWare OSD.
+# The change happens first, so keys work even if the OSD cannot start.
+dir=${MOONWARE_DECK:-$HOME/.config/moonware-deck}
+call() { timeout 2s qs -p "$dir" ipc call deck "$@" >/dev/null 2>&1; }
+show() {
+    call "$@" && return
+    exec 9>"$XDG_RUNTIME_DIR/mw-deck.lock"
+    flock -n 9 || return 0
+    qs -n -d -p "$dir" 9>&- >/dev/null 2>&1
+    for i in {1..25}; do call "$@" && return; sleep .1; done
+}
+audio() { # kind node
+    local s; s=$(wpctl get-volume "$2") || return
+    local v=${s#Volume: }; v=${v%% *}
+    show osd "$1" "$(awk -v v="$v" 'BEGIN{printf "%d",v*100+.5}')" "$([[ $s == *MUTED* ]] && echo true || echo false)"
+}
+light() { local p; p=$(brightnessctl -e4 -m | cut -d, -f4); show osd brightness "${p%\%}" false; }
+out=@DEFAULT_AUDIO_SINK@ mic=@DEFAULT_AUDIO_SOURCE@
+case "${1:-}" in
+    volume-up)   wpctl set-volume -l 1 $out 5%+; audio volume $out ;;
+    volume-down) wpctl set-volume $out 5%-; audio volume $out ;;
+    mute)        wpctl set-mute $out toggle; audio volume $out ;;
+    mic-mute)    wpctl set-mute $mic toggle; audio mic $mic ;;
+    light-up)    brightnessctl -q -e4 -n2 set 5%+; light ;;
+    light-down)  brightnessctl -q -e4 -n2 set 5%-; light ;;
+    show)        audio volume $out ;;
+    keys)        show keys ;;
+    player)      show player ;;
+    *) echo 'Usage: osd volume-up|volume-down|mute|mic-mute|light-up|light-down|show|keys|player' >&2; exit 2 ;;
+esac

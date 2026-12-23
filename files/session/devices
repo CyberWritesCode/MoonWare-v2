@@ -1,0 +1,56 @@
+#!/usr/bin/python3
+"""RELIC device transmissions: announce USB devices as they connect or leave.
+
+Listens to udev (read-only, no root) and sends one notification per change.
+relic-notify plays the matching MoonWare sound. Bursts of several devices at
+once (resume, docks, hub resets) are dropped so wake-ups stay quiet.
+"""
+import os,sys,fcntl,subprocess as sp,time,select
+from pathlib import Path
+lock=open(Path(os.environ['XDG_RUNTIME_DIR'])/'mw-v2-devices.lock','a')
+try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+except BlockingIOError:sys.exit()
+WINDOW=1.2   # seconds to gather related events
+BURST=3      # more events than this in one window are treated as a burst
+
+def name(p):
+    model=p.get('ID_MODEL_FROM_DATABASE') or p.get('ID_MODEL','').replace('_',' ')
+    vendor=p.get('ID_VENDOR_FROM_DATABASE') or p.get('ID_VENDOR','').replace('_',' ')
+    model=model.strip() or 'Unknown device'
+    if vendor and vendor.split()[0].lower() not in model.lower():model=f'{vendor.split(",")[0].strip()}  ·  {model}'
+    return model[:70]
+def wanted(p):
+    if p.get('SUBSYSTEM')!='usb' or p.get('DEVTYPE')!='usb_device':return False
+    if p.get('ACTION') not in ('add','remove'):return False
+    if ':09' in p.get('ID_USB_INTERFACES','') or p.get('ID_MODEL','').lower().endswith('hub'):return False
+    return True
+def announce(events):
+    adds=[n for a,n in events if a=='add'];rems=[n for a,n in events if a=='remove']
+    for action,names in (('removed',rems),('added',adds)):
+        if not names or len(names)>BURST:continue
+        title='USB  //  DEVICE LINKED' if action=='added' else 'USB  //  DEVICE REMOVED'
+        body='\n'.join(dict.fromkeys(names))
+        if '--test' in sys.argv:print(title,'|',body,flush=True);continue
+        sp.run(['notify-send','-a','MoonWare','-h',f'string:category:device.{action}','-i','drive-removable-media',title,body],timeout=5)
+def main():
+    if '--test' in sys.argv[1:2] and len(sys.argv)>2:  # offline check: --test add|remove NAME
+        announce([(sys.argv[2],sys.argv[3])]);return
+    mon=sp.Popen(['udevadm','monitor','--udev','--subsystem-match=usb','--property'],stdout=sp.PIPE,text=True,bufsize=1)
+    props={};pending=[];deadline=None
+    while True:
+        timeout=None if deadline is None else max(0,deadline-time.monotonic())
+        ready,_,_=select.select([mon.stdout],[],[],timeout)
+        if ready:
+            line=mon.stdout.readline()
+            if not line:break
+            line=line.rstrip('\n')
+            if line:
+                if '=' in line:k,v=line.split('=',1);props[k]=v
+                continue
+            if wanted(props):
+                pending.append((props['ACTION'],name(props)))
+                deadline=deadline or time.monotonic()+WINDOW
+            props={}
+        if deadline and time.monotonic()>=deadline:
+            announce(pending);pending=[];deadline=None
+main()

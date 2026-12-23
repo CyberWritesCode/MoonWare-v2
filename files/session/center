@@ -1,0 +1,238 @@
+#!/usr/bin/python3
+import os,sys,subprocess as sp,json,fcntl,re
+from pathlib import Path
+import gi
+gi.require_version('Gtk','3.0')
+gi.require_version('GtkLayerShell','0.1')
+from gi.repository import Gtk,Gdk,GdkPixbuf,GLib,Gio,GtkLayerShell as Layer
+D=Path(__file__).resolve().parent
+os.chdir(D)
+TEST='--test' in sys.argv
+def read(*cmd):
+    try:return sp.check_output(cmd,text=True,stderr=sp.DEVNULL,timeout=2).strip()
+    except (OSError,sp.SubprocessError):return ''
+def row(equal=False):return Gtk.Box(spacing=8,homogeneous=equal)
+def col(gap=10):return Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=gap)
+def add(box,widget,expand=False):
+    box.pack_start(widget,expand,expand or box.get_homogeneous(),0)
+    return widget
+def label(box,text,style='',expand=False):
+    x=Gtk.Label(label=text,xalign=0)
+    x.set_name(style)
+    return add(box,x,expand)
+def button(box,text,fn,style='',expand=False):
+    b=Gtk.Button(label=text)
+    b.set_name(style)
+    b.connect('clicked',lambda *_:fn())
+    return add(box,b,expand)
+def apply(*args):
+    if TEST:raise RuntimeError('Test blocked external action')
+    try:sp.run(args,check=True,timeout=5,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+    except (OSError,sp.SubprocessError):
+        footer.set_text('Action failed  /  '+str(args[0]))
+        return False
+    return True
+def launch(*args):
+    if TEST:raise RuntimeError('Test blocked launch')
+    sp.Popen(args,start_new_session=True)
+    Gtk.main_quit()
+def refresh():show(current)
+def adjust(cmd):
+    if apply(*cmd):refresh()
+def slider(title,v,start,fn):
+    r=add(body,row())
+    label(r,title,'title',True)
+    level=label(r,str(v)+'%','value')
+    s=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,start,max(v,100),1)
+    s.set_draw_value(False)
+    s.set_value(v)
+    def change(w):
+        level.set_text(f'{round(w.get_value())}%')
+        if not TEST:
+            if getattr(w,'pending',0):GLib.source_remove(w.pending)
+            def commit():
+                w.pending=0
+                fn(round(w.get_value()))
+                return False
+            w.pending=GLib.timeout_add(100,commit)
+    s.connect('value-changed',change)
+    s.pending=0
+    add(body,s)
+def controls():
+    vol=read('wpctl','get-volume','@DEFAULT_AUDIO_SINK@')
+    if vol:
+        slider('   OUTPUT',round(float(vol.split()[1])*100),0,lambda n:apply('wpctl','set-volume','@DEFAULT_AUDIO_SINK@',str(n)+'%'))
+    light=read('brightnessctl','-m').split(',')
+    if len(light)>3:
+        slider('   LAPTOP BRIGHTNESS',int(light[3][:-1]),2,lambda n:apply('brightnessctl','set',str(n)+'%'))
+    r=add(body,row(True))
+    button(r,'Unmute' if 'MUTED' in vol else 'Mute',lambda:adjust(['wpctl','set-mute','@DEFAULT_AUDIO_SINK@','toggle']))
+    button(r,'Audio mixer',lambda:launch('pavucontrol'))
+    button(r,'Notifications',lambda:launch('swaync-client','-t'))
+    profile=read('powerprofilesctl','get')
+    battery=next(Path('/sys/class/power_supply').glob('BAT*'),Path('/nonexistent'))
+    if battery.exists():
+        pct=int((battery/'capacity').read_text())
+        status=(battery/'status').read_text().strip()
+        info=add(body,row())
+        label(info,'POWER    /    '+status.upper(),'title',True)
+        if status=='Discharging' and (battery/'power_now').exists():
+            label(info,f"{int((battery/'power_now').read_text())/1e6:.1f} W",'caption')
+        label(info,f'{pct}%','value')
+        gauge=Gtk.ProgressBar()
+        gauge.set_fraction(pct/100)
+        gauge.set_name('red' if pct<=10 else 'yellow' if pct<=20 else 'normal')
+        add(body,gauge)
+    r=add(body,row(True))
+    for mode,name in [('power-saver','Eco'),('balanced','Balanced'),('performance','Performance')]:
+        button(r,name,lambda m=mode:adjust(['powerprofilesctl','set',m]),'selected' if profile==mode else '')
+    label(body,'Automatic switching resumes on the next mode change.','caption')
+def links():
+    label(body,'WIRELESS   /   IWD','title')
+    try:
+        objects=Gio.bus_get_sync(Gio.BusType.SYSTEM,None).call_sync('net.connman.iwd','/','org.freedesktop.DBus.ObjectManager','GetManagedObjects',None,None,0,1800,None).unpack()[0]
+        for dev in objects.values():
+            if 'net.connman.iwd.Station' not in dev:continue
+            st=dev['net.connman.iwd.Station']
+            nic=dev['net.connman.iwd.Device']['Name']
+            ssid=objects.get(st.get('ConnectedNetwork'),{}).get('net.connman.iwd.Network',{}).get('Name',st['State'])
+            label(body,nic+'    '+ssid[:32])
+    except GLib.Error:label(body,'iwd unavailable')
+    r=add(body,row(True))
+    button(r,'Wi-Fi console',lambda:launch('kitty','-c',str(D/'kitty/kitty.conf'),'iwctl'))
+    button(r,'Bluetooth',lambda:launch('blueman-manager'))
+    label(body,'TAILSCALE','title')
+    data=json.loads(read('tailscale','status','--json') or '{}')
+    peers=[p for p in (data.get('Peer') or {}).values() if p.get('Online')]
+    label(body,data.get('BackendState','Offline')+'   /   '+str(len(peers))+' peers online')
+    for peer in peers[:3]:
+        addr=(peer.get('TailscaleIPs') or [''])[0]
+        button(body,peer['HostName'][:24]+'    '+addr+'    ',lambda ip=addr:copy(ip))
+def copy(ip):
+    if apply('wl-copy',ip):footer.set_text('Copied  /  '+ip)
+def display():
+    monitors=json.loads(read('hyprctl','monitors','-j') or '[]')
+    label(body,'DISPLAY ROUTING','title')
+    cards=add(body,row(True))
+    primary=next((x.split()[0] for x in read('xrandr','--query').splitlines() if ' connected primary ' in x),'')
+    for m in sorted(monitors,key=lambda m:m['x']):
+        card=add(cards,col(4),True)
+        main=m['name']==primary
+        card.set_name('primary' if main else 'card')
+        label(card,('  ' if m['name']=='eDP-1' else '  ')+m['name']+('  /  MAIN' if main else ''),'value')
+        label(card,f"{m['width']} × {m['height']}   {round(m['refreshRate'])} Hz",'caption')
+    laptop=next((m for m in monitors if m['name']=='eDP-1'),None)
+    r=add(body,row(True))
+    if laptop:
+        for hz in (60,144):
+            if any(x.startswith('1920x1080@'+str(hz)+'.') for x in laptop['availableModes']):
+                button(r,'Laptop '+str(hz)+' Hz',lambda rate=hz:adjust([str(D/'displays'),'mode',str(rate)]),'selected' if round(laptop['refreshRate'])==hz else '')
+    button(r,'Wake screens',lambda:launch(str(D/'displays'),'wake'))
+    label(body,'WALLPAPER    /    ALL DISPLAYS','title')
+    r=add(body,row(True))
+    selected=Path.home()/'.cache/moonware-v2/current'
+    for n in ('night-city','pacifica','kabuki','dogtown'):
+        b=button(r,n.replace('-',' ').title(),lambda name=n:adjust([str(D/'wall'),name]),'selected' if selected.exists() and selected.read_text().strip()==n else '')
+        pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(D/'walls'/(n+'.png')),98,56,True)
+        b.set_image(Gtk.Image.new_from_pixbuf(pix))
+        b.set_image_position(Gtk.PositionType.TOP)
+        b.set_always_show_image(True)
+    label(body,'Super + Ctrl + Shift + W    /    Cycle wallpapers','caption')
+    r=add(body,row(True))
+    warm=sp.run([str(D/'night'),'on?']).returncode==0
+    rain=not (Path.home()/'.cache/moonware-v2/rain-off').exists()
+    button(r,'Night light',lambda:adjust([str(D/'night'),'toggle']),'selected' if warm else '')
+    button(r,'Live rain',lambda:adjust([str(D/'rain'),'toggle']),'selected' if rain else '')
+actions={'Log out':('Close apps and return to the login screen.',['hyprshutdown']),
+'Suspend':('Keep apps in RAM. Battery continues to drain.',['systemctl','suspend']),
+'Hibernate':('Save RAM to disk and power off. Slower wake.',['systemctl','hibernate']),
+'Restart':('Close apps and reboot. Save your work first.',['systemctl','reboot']),
+'Shut down':('Close apps and power off. Save your work first.',['systemctl','poweroff'])}
+def clear():
+    for w in body.get_children():w.destroy()
+def confirm(name):
+    clear()
+    label(body,name.upper()+' ?','title')
+    label(body,actions[name][0])
+    if name=='Hibernate':label(body,'The hibernation image is stored on unencrypted disk.','caption')
+    r=add(body,row(True))
+    cancel=button(r,'Cancel',refresh)
+    button(r,name,lambda:execute(name),'danger')
+    win.show_all()
+    cancel.grab_focus()
+FX={'Suspend':'suspend','Hibernate':'hibernate','Restart':'restart','Shut down':'shutdown'}
+def execute(name):
+    # Power actions go through session/power, which plays the RELIC animation first.
+    if name in FX:launch(str(D/'power'),FX[name])
+    else:launch(*actions[name][1])
+def recovery():
+    clear()
+    label(body,'RECOVERY   /   V2 DESKTOP FILES','title')
+    label(body,'Sign in to v1 before restoring. See ~/MoonWare-v2/README.md.','caption')
+    def save():
+        if apply(str(D.parent/'recover'),'save'):
+            footer.set_text('V2 settings saved')
+            recovery()
+    button(body,'Save current configuration',save)
+    button(body,'Open backups',lambda:launch('dolphin',str(D.parent/'backups')))
+    button(body,'Back',refresh)
+    win.show_all()
+def session():
+    r=add(body,row(True))
+    button(r,'   Lock',lambda:launch(str(D/'lock')))
+    button(r,'Log out',lambda:confirm('Log out'))
+    for mode in ('Suspend','Hibernate'):
+        r=add(body,col(4));r.set_name('card')
+        button(r,mode,lambda m=mode:confirm(m))
+        label(r,actions[mode][0],'caption')
+    r=add(body,row(True))
+    for mode in ('Restart','Shut down'):button(r,mode,lambda m=mode:confirm(m),'danger')
+pages={'Control':controls,'Connect':links,'Display':display,'Session':session}
+def show(name):
+    global current
+    current=name
+    clear()
+    for k,b in tabs.items():b.set_name('selected' if k==name else '')
+    footer.set_text('ESC   /   Close                         SUPER + CTRL + C')
+    pages[name]()
+    win.show_all()
+GLib.set_prgname('moonware-center')
+lock=open(Path(os.environ['XDG_RUNTIME_DIR'])/'mw-v2-center.lock','a')
+try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+except BlockingIOError:sys.exit()
+win=Gtk.Window()
+Layer.init_for_window(win)
+Layer.set_namespace(win,'moonware-center')
+Layer.set_layer(win,Layer.Layer.OVERLAY)
+Layer.set_keyboard_mode(win,Layer.KeyboardMode.NONE if TEST else Layer.KeyboardMode.EXCLUSIVE)
+if TEST:
+    m=json.loads(read('hyprctl','monitors','-j'))[0]
+    display_obj=Gdk.Display.get_default()
+    monitor=display_obj.get_monitor_at_point(m['x']+1,m['y']+1)
+    assert monitor
+    Layer.set_monitor(win,monitor)
+    Layer.set_anchor(win,Layer.Edge.LEFT,True)
+    Layer.set_margin(win,Layer.Edge.LEFT,30)
+css=Gtk.CssProvider()
+css.load_from_path(str(D/'center.css'))
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+win.connect('destroy',lambda *_:Gtk.main_quit())
+win.connect('key-press-event',lambda w,e:win.close() if e.keyval==Gdk.KEY_Escape else False)
+panel=col(14);panel.set_name('panel');panel.set_size_request(530,-1);win.add(panel)
+head=add(panel,row())
+label(head,'◢  MOONWARE   /   02','logo',True)
+button(head,'󰁯',recovery).set_tooltip_text('Configuration backups')
+button(head,'↻',refresh)
+button(head,'✕',win.close,'danger')
+nav=add(panel,row(True))
+tabs={k:button(nav,k,lambda n=k:show(n)) for k in pages}
+body=add(panel,col(9))
+footer=label(panel,'','caption')
+show('Session' if '--session' in sys.argv else 'Connect' if '--connect' in sys.argv else 'Control')
+if TEST:
+    GLib.timeout_add(4070,confirm,'Hibernate')
+    GLib.timeout_add(4620,recovery)
+    for delay,k in enumerate(['Session','Connect','Display','Control'],1):
+        GLib.timeout_add(850*delay,show,k)
+    GLib.timeout_add(5200,win.close)
+Gtk.main()

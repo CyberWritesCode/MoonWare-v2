@@ -1,0 +1,177 @@
+[
+  {
+    "position": "top",
+    "height": 36,
+    "modules-left": [
+      "custom/brand",
+      "hyprland/workspaces",
+      "custom/nowplaying"
+    ],
+    "modules-center": [
+      "clock"
+    ],
+    "modules-right": [
+      "custom/record",
+      "tray",
+      "network",
+      "pulseaudio",
+      "power-profiles-daemon",
+      "battery",
+      "custom/night",
+      "custom/center",
+      "custom/session"
+    ],
+    "custom/brand": {
+      "format": "◢  MOONWARE  <span weight=\"normal\">/ 02</span>",
+      "on-click": "rofi -config ~/MoonWare-v2/session/rofi/config.rasi -show drun",
+      "on-click-right": "~/MoonWare-v2/session/wall next",
+      "tooltip-format": "Launch apps  ·  Right-click to change wallpaper"
+    },
+    "hyprland/workspaces": {
+      "format": "{icon}",
+      "on-click": "activate",
+      "sort-by-number": true,
+      "format-icons": {
+        "1": "01",
+        "2": "02",
+        "3": "03",
+        "4": "04",
+        "5": "05",
+        "6": "06",
+        "7": "07",
+        "8": "08",
+        "9": "09",
+        "10": "10",
+        "default": "◆"
+      },
+      "persistent-workspaces": {
+        "*": 5
+      }
+    },
+    "clock": {
+      "format": "{:%a   %d %b    //    %H:%M}",
+      "interval": 60,
+      "tooltip-format": "Calendar",
+      "on-click": "~/MoonWare-v2/session/calendar"
+    },
+    "network": {
+      "format-wifi": "   {signalStrength}%",
+      "format-ethernet": "󰈀  LAN",
+      "format-disconnected": "󰖪  OFFLINE",
+      "interval": 30,
+      "on-click": "~/MoonWare-v2/session/center --connect"
+    },
+    "pulseaudio": {
+      "format": "   {volume}%",
+      "format-muted": "󰝟  MUTE",
+      "on-click": "pavucontrol",
+      "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    "power-profiles-daemon": {
+      "format": "{icon}",
+      "format-icons": {
+        "power-saver": "ECO",
+        "balanced": "BAL",
+        "performance": "PERF",
+        "default": "PWR"
+      },
+      "tooltip-format": "{profile}  /  {cpu_driver}  /  {platform_driver}\nClick to cycle until the next mode change"
+    },
+    "battery": {
+      "format": "{icon}  {capacity}%",
+      "format-charging": "󰂄  {capacity}%",
+      "format-plugged": "  {capacity}%",
+      "interval": 30,
+      "states": {
+        "warning": 25,
+        "critical": 12
+      },
+      "format-icons": [
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    "custom/session": {
+      "format": "",
+      "on-click": "bash ~/MoonWare-v2/session/hypr/session.sh",
+      "tooltip-format": "Lock, log out, sleep or power off"
+    },
+    "name": "panel",
+    "custom/center": {
+      "format": "󰒓",
+      "on-click": "~/MoonWare-v2/session/center",
+      "tooltip-format": "Control center   /   Super + Ctrl + C"
+    },
+    "custom/record": {
+      "exec": "~/MoonWare-v2/session/capture badge",
+      "signal": 9,
+      "interval": "once",
+      "on-click": "~/MoonWare-v2/session/capture stop",
+      "tooltip-format": "Stop screen recording"
+    },
+    "custom/nowplaying": {
+      "exec": "~/MoonWare-v2/session/nowplaying",
+      "return-type": "json",
+      "restart-interval": 10,
+      "on-click": "~/MoonWare-v2/session/osd player",
+      "on-click-right": "playerctl -p spotify next",
+      "on-click-middle": "playerctl -p spotify play-pause"
+    },
+    "custom/night": {
+      "exec": "~/MoonWare-v2/session/night bar",
+      "return-type": "json",
+      "interval": 60,
+      "signal": 10,
+      "on-click": "~/MoonWare-v2/session/night toggle"
+    }
+  },
+  {
+    "position": "bottom",
+    "height": 42,
+    "modules-center": [
+      "custom/launch",
+      "wlr/taskbar",
+      "custom/terminal",
+      "custom/files",
+      "custom/capture",
+      "custom/bell"
+    ],
+    "custom/launch": {
+      "format": "󰣇   RUN",
+      "on-click": "rofi -config ~/MoonWare-v2/session/rofi/config.rasi -show drun"
+    },
+    "wlr/taskbar": {
+      "format": "{icon}",
+      "icon-size": 24,
+      "on-click": "activate",
+      "tooltip-format": "{title}",
+      "all-outputs": true
+    },
+    "name": "dock",
+    "margin": "0 0 7 0",
+    "custom/terminal": {
+      "format": "",
+      "on-click": "kitty -c ~/MoonWare-v2/session/kitty/kitty.conf",
+      "tooltip-format": "Terminal"
+    },
+    "custom/files": {
+      "format": "",
+      "on-click": "dolphin",
+      "tooltip-format": "Files"
+    },
+    "custom/bell": {
+      "format": "",
+      "on-click": "swaync-client -t",
+      "tooltip-format": "Notifications"
+    },
+    "custom/capture": {
+      "format": "󰹑",
+      "on-click": "~/MoonWare-v2/session/capture menu",
+      "on-click-right": "~/MoonWare-v2/session/clips open",
+      "tooltip-format": "Capture  /  Right-click for clipboard history"
+    }
+  }
+]

@@ -1,0 +1,82 @@
+#!/usr/bin/python3
+"""Night light: warm colours between sunset and sunrise (calculated offline).
+
+night daemon   run at login; owns hyprsunset
+night toggle   flip now, until the next sunrise or sunset
+night bar      Waybar status
+"""
+import datetime as dt,fcntl,json,math,os,re,signal,subprocess as sp,sys,threading,time
+from pathlib import Path
+def place():
+    """Rough coordinates of the system time zone, from the local tz database."""
+    try:
+        zone=os.path.realpath('/etc/localtime').split('zoneinfo/')[1]
+        for line in Path('/usr/share/zoneinfo/zone.tab').read_text().splitlines():
+            f=line.split('\t')
+            if line[:1]!='#' and f[2]==zone:
+                a,b=re.fullmatch(r'([+-]\d+)([+-]\d+)',f[1]).groups()
+                def deg(s,n):v=int(s[1:1+n])+int(s[1+n:3+n])/60;return -v if s[0]=='-' else v
+                return deg(a,2),deg(b,3)
+    except (OSError,IndexError,AttributeError,ValueError):pass
+    return 45.0,0.0
+LAT,LON=place()
+WARM,DAY=4500,6000
+C=Path.home()/'.cache/moonware-v2';S=C/'night.json'
+LOCK=Path(os.environ['XDG_RUNTIME_DIR'])/'mw-v2-night.lock'
+def sun(day):
+    """Sunrise and sunset as local aware datetimes."""
+    g=2*math.pi/365*(day.timetuple().tm_yday-.5)
+    eq=229.18*(.000075+.001868*math.cos(g)-.032077*math.sin(g)-.014615*math.cos(2*g)-.040849*math.sin(2*g))
+    de=.006918-.399912*math.cos(g)+.070257*math.sin(g)-.006758*math.cos(2*g)+.000907*math.sin(2*g)-.002697*math.cos(3*g)+.00148*math.sin(3*g)
+    la=math.radians(LAT);ha=math.degrees(math.acos(max(-1,min(1,math.cos(math.radians(90.833))/(math.cos(la)*math.cos(de))-math.tan(la)*math.tan(de)))))
+    base=dt.datetime(day.year,day.month,day.day,tzinfo=dt.timezone.utc)
+    return [(base+dt.timedelta(minutes=720-4*(LON+s*ha)-eq)).astimezone() for s in (1,-1)]
+def state(now=None):
+    """(warm?, next automatic change, overridden?)"""
+    now=now or dt.datetime.now().astimezone();rise,sett=sun(now.date())
+    if now<rise:on,nxt=True,rise
+    elif now<sett:on,nxt=False,sett
+    else:on,nxt=True,sun(now.date()+dt.timedelta(1))[0]
+    try:
+        o=json.loads(S.read_text())
+        if now.timestamp()<o['until']:return bool(o['on']),nxt,True
+    except (OSError,ValueError,KeyError,TypeError):pass
+    return on,nxt,False
+def daemon():
+    lock=open(LOCK,'a+')
+    try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:sys.exit()
+    lock.seek(0);lock.truncate();lock.write(str(os.getpid()));lock.flush()
+    wake=threading.Event();end=[False]
+    signal.signal(signal.SIGUSR1,lambda *_:wake.set())
+    def stop(*_):end[0]=True;wake.set()
+    signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
+    child=sp.Popen(['hyprsunset','--identity'],stdout=sp.DEVNULL,stderr=sp.DEVNULL);time.sleep(.6)
+    def ctl(*a):return sp.run(['hyprctl','hyprsunset',*a],capture_output=True,timeout=3).returncode==0
+    shown=False
+    try:
+        while not end[0] and child.poll() is None:
+            on=state()[0]
+            if on!=shown:
+                for i in range(1,16):
+                    k=i/15 if on else 1-i/15
+                    ctl('temperature',str(round(DAY+(WARM-DAY)*k)));time.sleep(.06)
+                if not on:ctl('identity')
+                shown=on
+            wake.wait(60);wake.clear()
+    finally:child.terminate()
+def main():
+    a=sys.argv[1] if len(sys.argv)>1 else ''
+    if a=='daemon':daemon()
+    elif a=='toggle':
+        on,nxt,_=state();C.mkdir(parents=True,exist_ok=True)
+        S.write_text(json.dumps({'on':not on,'until':nxt.timestamp()}))
+        try:os.kill(int(LOCK.read_text()),signal.SIGUSR1)
+        except (OSError,ValueError):sp.Popen([__file__,'daemon'],start_new_session=True)
+        sp.run(['pkill','-RTMIN+10','-x','waybar'])
+    elif a=='bar':
+        on,nxt,o=state()
+        print(json.dumps({'text':'󰖔' if on else '󰖙','class':'on' if on else 'off','tooltip':f"Night light {'on' if on else 'off'}{'  /  manual' if o else ''}\nNext change {nxt:%H:%M}  ·  Click to toggle"}))
+    elif a=='on?':sys.exit(0 if state()[0] else 1)
+    else:sys.exit('Usage: night daemon|toggle|bar')
+if __name__=='__main__':main()
