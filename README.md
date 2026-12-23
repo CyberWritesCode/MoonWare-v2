@@ -6,7 +6,7 @@ This is one person's setup, shared so friends can try it. Use a virtual machine.
 
 ## Try it
 
-1. Create a VM with 4 GB of RAM (8 is better), 4 CPUs, 25 GB of disk, EFI on and Secure Boot off. Turn on 3D acceleration if your VM software has it. Boot the normal Arch ISO and run `archinstall`. It can take a minute to open. Set these and leave the rest alone:
+1. Create a VM with 4 GB of RAM (8 is better), 4 CPUs, 25 GB of disk, EFI on and Secure Boot off. Turn on 3D acceleration if your VM software has it. In VirtualBox it is **required**: open Settings, switch from Basic to Expert, then Display, VMSVGA, Enable 3D Acceleration. Boot the normal Arch ISO and run `archinstall`. It can take a minute to open. Set these and leave the rest alone:
 
    | Menu | Choose |
    | --- | --- |

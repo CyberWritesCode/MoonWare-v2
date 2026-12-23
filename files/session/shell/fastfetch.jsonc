@@ -1,0 +1,112 @@
+{
+  "logo": {
+    "type": "data",
+    "source": "$2┌─ NC $3// $2ARCH ──────┐\n$4          ▄\n$4         ▟█▙\n$4        ▟███▙\n$1       ▝▀████▙\n$1      ▟█▄█████▙\n$1     ▟█████████▙\n$1    ▟████▀ ▀████▙\n$1   ▟████▌   ▐██▀▀▙\n$1  ▟███▀▀     ▀▀██▄▙\n$1 ▟▀▀             ▀▀▙\n$2 ━━━╸ $1▰▰▰▰▰▰$3▰▰ $2╺━━━\n$3  ▌▍▎▌▌▎▍ ▌▎▍▌▌ ▎▍▌\n$2└─────── $1SECTOR 07 $2─┘",
+    "color": {
+      "1": "#ff5266",
+      "2": "#55edfa",
+      "3": "#62758c",
+      "4": "#f8e55a"
+    },
+    "padding": {
+      "left": 1,
+      "right": 3,
+      "top": 1
+    }
+  },
+  "display": {
+    "percent": {
+      "type": 11
+    },
+    "separator": "  ",
+    "color": {
+      "keys": "#55edfa",
+      "output": "#e5f6ff"
+    },
+    "bar": {
+      "width": 8,
+      "char": {
+        "elapsed": "▰",
+        "total": "▱"
+      }
+    }
+  },
+  "modules": [
+    {
+      "type": "custom",
+      "format": "{##ff5266}╱╱ 01  SYSTEM  {##62758c}──────────────────────"
+    },
+    {
+      "type": "title",
+      "key": "LOGIN   ",
+      "format": "{user-name}@{host-name}"
+    },
+    {
+      "type": "os",
+      "key": "OS      ",
+      "format": "{pretty-name}  {arch}"
+    },
+    {
+      "type": "kernel",
+      "key": "KERNEL  ",
+      "format": "{release}"
+    },
+    {
+      "type": "wm",
+      "key": "SESSION ",
+      "format": "{pretty-name} {version} / {protocol-name}"
+    },
+    {
+      "type": "terminal",
+      "key": "TERM    "
+    },
+    {
+      "type": "shell",
+      "key": "SHELL   "
+    },
+    {
+      "type": "uptime",
+      "key": "UPTIME  "
+    },
+    {
+      "type": "disk",
+      "key": "OS AGE  ",
+      "folders": "/",
+      "format": "{days} days  /  {create-time:10}"
+    },
+    {
+      "type": "custom",
+      "format": "{##ff5266}╱╱ 02  HARDWARE  {##62758c}──────────────────────"
+    },
+    {
+      "type": "cpu",
+      "key": "CPU     ",
+      "format": "{name} / {cores-logical}T"
+    },
+    {
+      "type": "gpu",
+      "key": "GPU     ",
+      "format": "{name}"
+    },
+    {
+      "type": "custom",
+      "format": "{##ff5266}╱╱ 03  TELEMETRY  {##62758c}──────────────────────"
+    },
+    {
+      "type": "memory",
+      "key": "RAM     ",
+      "format": "{percentage-bar} {percentage}  {used} / {total}"
+    },
+    {
+      "type": "disk",
+      "key": "ROOT    ",
+      "folders": "/",
+      "format": "{size-percentage-bar} {size-percentage}  {size-used} / {size-total}"
+    },
+    {
+      "type": "battery",
+      "key": "POWER   ",
+      "format": "{capacity-bar} {capacity}  {status}"
+    }
+  ]
+}

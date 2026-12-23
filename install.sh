@@ -31,6 +31,9 @@ uninstall() {
     rm -rf "$HOME/MoonWare-v2" "$HOME/.cache/moonware-v2" "$HOME/.local/share/sounds/MoonWare"
     for c in "${CONFIGS[@]}"; do rm -rf "$HOME/.config/moonware-$c"; done
     for b in "${BINS[@]}"; do rm -f "$HOME/.local/bin/$b"; done
+    rm -f "$HOME/.config/fish/conf.d/moonware.fish"
+    if grep -qs '^include ~/MoonWare-v2/' "$HOME/.config/kitty/kitty.conf"; then rm -f "$HOME/.config/kitty/kitty.conf"; fi
+    if grep -qs LIBGL_ALWAYS_SOFTWARE "$HOME/.local/bin/kitty"; then rm -f "$HOME/.local/bin/kitty"; fi
     sudo rm -f /usr/local/bin/moonware-v2-session /usr/share/wayland-sessions/moonware-v2.desktop /etc/sddm.conf.d/99-moonware.conf
     sudo rm -rf /usr/share/sddm/themes/moonware /var/lib/moonware-greeter
     say 'MoonWare removed. SDDM itself is still installed if you use it.'
@@ -91,6 +94,17 @@ main() {
     for b in "${BINS[@]}"; do install -m 755 "$src/files/bin/$b" "$HOME/.local/bin/$b"; done
     sed -i "s#@HOME@#$HOME#" "$HOME/MoonWare-v2/session/notifications/config.json"
     [[ $vm == none ]] || touch "$HOME/.cache/moonware-v2/rain-off"   # no GPU in most VMs
+    # Terminal look, also for kitty started from the launcher. Existing kitty settings are kept.
+    install -D -m 644 "$src/files/session/shell/moonware.fish" "$HOME/.config/fish/conf.d/moonware.fish"
+    if [[ ! -e $HOME/.config/kitty/kitty.conf ]]; then
+        mkdir -p "$HOME/.config/kitty"
+        echo 'include ~/MoonWare-v2/session/kitty/kitty.conf' > "$HOME/.config/kitty/kitty.conf"
+    fi
+    # kitty crashes on VirtualBox's 3D driver, so only kitty draws in software there.
+    if [[ $vm == oracle && ! -e $HOME/.local/bin/kitty ]]; then
+        printf '%s\n' '#!/bin/sh' 'LIBGL_ALWAYS_SOFTWARE=1 exec /usr/bin/kitty "$@"' > "$HOME/.local/bin/kitty"
+        chmod 755 "$HOME/.local/bin/kitty"
+    fi
     xdg-user-dirs-update || true
 
     say 'Adding the session (sudo)'
@@ -115,6 +129,7 @@ main() {
     echo '  Super + Space              app launcher'
     echo '  Super + Ctrl + Shift + W   next wallpaper'
     [[ $vm == none ]] || echo '  Live rain is off in VMs. Turn it on in the control center under Display.'
+    [[ $vm != oracle ]] || warn 'VirtualBox: 3D Acceleration must be on (Settings, Expert, Display), or login returns to the login screen.'
     [[ ! -d $old ]] || echo "  Your previous MoonWare files are in $old"
 }
 
