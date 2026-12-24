@@ -46,6 +46,10 @@ If your VM software catches the Super key, turn on its "grab keyboard" option.
 
 Dogtown is the test zone. Experiments such as the skyline visualizer and the CRT effect only run on that wallpaper.
 
+## Discord
+
+If you use Vesktop or Vencord, a theme called MoonWare Terminal is added to its theme list. Turn it on under Settings, Themes. Its colours follow the wallpaper. If you install Discord later, change the wallpaper once and the theme appears.
+
 ## Remove it
 
 Log out, open a text console with Ctrl + Alt + F3, and run:

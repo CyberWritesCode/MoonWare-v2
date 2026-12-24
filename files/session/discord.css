@@ -1,0 +1,250 @@
+/**
+ * @name MoonWare • Terminal
+ * @author MoonWare
+ * @version 2.0.0
+ * @description Black-glass terminal that follows the MoonWare desktop colours. Alerts stay red.
+ */
+/* Edit ~/MoonWare-v2/session/discord.css, not the copy in Discord's theme folder:
+   session/tint fills in the line below and rewrites that copy on every wallpaper change. */
+/*PALETTE*/
+
+/* ── Tweak here ─────────────────────────────────────────────── */
+:root {
+ --mwt-alert:#ff3d4a;       /* mentions, errors, danger: never follows the desktop */
+ --mwt-ok:#56f0a0;
+ --mwt-scan:.09;            /* scanline strength, 0 to disable */
+ --mwt-mono:"JetBrainsMono Nerd Font","JetBrains Mono","Share Tech Mono",monospace;
+ --mwt-cut:10px;            /* corner cut size */
+
+ /* Everything below is mixed from --mwt-main, --mwt-link and --mwt-ink */
+ --mwt-dim:color-mix(in srgb, var(--mwt-main) 68%, var(--mwt-ink));
+ --mwt-line:color-mix(in srgb, var(--mwt-main) 18%, transparent);
+ --mwt-p0:color-mix(in srgb, #fff 1%, var(--mwt-ink));
+ --mwt-p1:color-mix(in srgb, #fff 2%, var(--mwt-ink));
+ --mwt-p2:color-mix(in srgb, #fff 3.5%, var(--mwt-ink));
+ --mwt-p3:color-mix(in srgb, var(--mwt-main) 7%, var(--mwt-p2));
+ --mwt-p4:color-mix(in srgb, var(--mwt-main) 11%, var(--mwt-p2));
+ --mwt-edge:color-mix(in srgb, var(--mwt-main) 24%, var(--mwt-ink));
+ --mwt-edge-soft:color-mix(in srgb, var(--mwt-main) 15%, var(--mwt-ink));
+ --mwt-text:color-mix(in srgb, var(--mwt-main) 14%, #e9ecf0);
+ --mwt-soft:color-mix(in srgb, var(--mwt-main) 20%, #b0b6bf);
+ --mwt-faint:color-mix(in srgb, var(--mwt-main) 18%, #7d848f);
+ --mwt-hover:color-mix(in srgb, var(--mwt-main) 7%, transparent);
+ --mwt-pick:color-mix(in srgb, var(--mwt-main) 14%, transparent);
+ --mwt-fill:color-mix(in srgb, var(--mwt-main) 38%, var(--mwt-ink));   /* buttons, readable under white text */
+}
+
+/* ── Palette onto Discord variables ─────────────────────────── */
+#app-mount :is(.theme-dark,.theme-darker,.theme-midnight), html.theme-dark, html.theme-darker, html.theme-midnight {
+ --font-primary:var(--mwt-mono); --font-headline:var(--mwt-mono); --font-code:var(--mwt-mono);
+ --background-base-lowest:var(--mwt-ink); --background-base-lower:var(--mwt-p1); --background-base-low:var(--mwt-p2);
+ --background-secondary-alt:var(--mwt-p2); --background-surface-high:var(--mwt-p3); --background-surface-higher:var(--mwt-p4);
+ --background-surface-highest:color-mix(in srgb, var(--mwt-main) 16%, var(--mwt-p2));
+ --chat-background-default:var(--mwt-p1); --card-background-default:var(--mwt-p2); --modal-background:var(--mwt-p2); --modal-footer-background:var(--mwt-p0);
+ --background-code:var(--mwt-p0); --background-brand:var(--mwt-fill);
+ --background-mod-muted:var(--mwt-hover); --background-mod-subtle:var(--mwt-hover); --background-mod-normal:var(--mwt-pick);
+ --background-mod-strong:color-mix(in srgb, var(--mwt-main) 20%, transparent);
+ --interactive-background-hover:var(--mwt-hover); --interactive-background-selected:var(--mwt-pick); --interactive-background-active:var(--mwt-pick);
+ --text-default:var(--mwt-text); --text-strong:var(--mwt-text); --text-subtle:var(--mwt-soft); --text-muted:var(--mwt-faint); --text-brand:var(--mwt-main);
+ --text-link:var(--mwt-link); --text-link-default:var(--mwt-link); --text-feedback-critical:var(--mwt-alert); --text-feedback-positive:var(--mwt-ok);
+ --interactive-text-default:var(--mwt-soft); --interactive-text-hover:var(--mwt-text); --interactive-text-active:var(--mwt-main);
+ --interactive-icon-default:var(--mwt-soft); --interactive-icon-hover:var(--mwt-text); --interactive-icon-active:var(--mwt-main);
+ --icon-strong:var(--mwt-text); --icon-default:var(--mwt-soft); --icon-subtle:var(--mwt-soft); --icon-muted:var(--mwt-faint);
+ --channels-default:var(--mwt-soft); --channel-icon:var(--mwt-faint);
+ --border-muted:var(--mwt-line); --border-subtle:var(--mwt-edge-soft); --border-normal:var(--mwt-edge); --border-strong:var(--mwt-dim); --border-focus:var(--mwt-main);
+ --app-frame-border:var(--mwt-line); --message-mentioned-background-default:color-mix(in srgb, var(--mwt-alert) 7%, transparent);
+ --input-background-default:var(--mwt-p0); --input-border-default:var(--mwt-edge); --input-border-focused:var(--mwt-main);
+ --input-text-field-default:var(--mwt-text); --input-placeholder-text-default:var(--mwt-faint); --channeltextarea-background:var(--mwt-p2);
+ --control-primary-background-default:var(--mwt-fill); --control-secondary-background-default:var(--mwt-p3); --control-secondary-background-hover:var(--mwt-p4);
+ --control-secondary-border-default:var(--mwt-edge); --control-secondary-border-hover:var(--mwt-dim); --control-secondary-text-default:var(--mwt-text);
+ --brand-500:var(--mwt-fill); --brand-560:color-mix(in srgb, var(--mwt-main) 32%, var(--mwt-ink)); --brand-600:color-mix(in srgb, var(--mwt-main) 26%, var(--mwt-ink));
+ --status-danger:var(--mwt-alert); --status-positive:var(--mwt-ok); --checkbox-border-default:var(--mwt-dim);
+ --scrollbar-thin-thumb:var(--mwt-edge); --scrollbar-auto-thumb:var(--mwt-edge); --scrollbar-auto-track:var(--mwt-p0);
+ --scrollbar-auto-scrollbar-color-thumb:var(--mwt-edge); --scrollbar-auto-scrollbar-color-track:var(--mwt-p0);
+}
+
+/* Discord's own gradient themes paint over everything. Swap their layers for ours. */
+html.custom-theme-background, .custom-theme-background, #app-mount .custom-theme-background {
+ --background-gradient-lowest:linear-gradient(var(--mwt-ink),var(--mwt-ink))!important;
+ --background-gradient-lower:linear-gradient(var(--mwt-p0),var(--mwt-p0))!important;
+ --background-gradient-low:linear-gradient(var(--mwt-p2),var(--mwt-p2))!important;
+ --background-gradient-high:linear-gradient(var(--mwt-p3),var(--mwt-p3))!important;
+ --background-gradient-higher:linear-gradient(var(--mwt-p4),var(--mwt-p4))!important;
+ --background-gradient-highest:linear-gradient(var(--mwt-p4),var(--mwt-p4))!important;
+ --background-gradient-chat:linear-gradient(var(--mwt-p1),var(--mwt-p1))!important;
+ --background-gradient-app-frame:linear-gradient(var(--mwt-ink),var(--mwt-ink))!important;
+}
+#app-mount :is([class^="sidebarList_"],[class^="sidebarListRounded_"]) { background:var(--mwt-p0); }
+
+/* ── CRT layer: scanlines + vignette, never blocks clicks ──── */
+#app-mount { background:var(--mwt-ink); }
+#app-mount::after {
+ content:""; position:fixed; inset:0; pointer-events:none; z-index:10000;
+ background:
+  repeating-linear-gradient(0deg, rgb(0 0 0 / var(--mwt-scan)) 0 1px, transparent 1px 3px),
+  radial-gradient(ellipse at center, transparent 62%, #00000073 100%);
+ mix-blend-mode:multiply;
+}
+#app-mount ::selection { background:var(--mwt-main); color:var(--mwt-ink); }
+
+/* ── Structure ──────────────────────────────────────────────── */
+#app-mount :is([class^="app_"],[class^="bg_"],[class^="layers_"],[class^="baseLayer_"],[class^="base_"],[class^="chat_"],[class^="page_"]) { background-color:transparent; }
+#app-mount [class^="chatContent_"],
+#app-mount [class^="tabBody_"] {
+ background:
+  linear-gradient(color-mix(in srgb, var(--mwt-main) 2%, transparent) 1px, transparent 1px) 0 0/100% 28px,
+  linear-gradient(90deg,color-mix(in srgb, var(--mwt-main) 2%, transparent) 1px, transparent 1px) 0 0/28px 100%,
+  var(--mwt-p1);
+}
+#app-mount [class^="sidebar_"] { background:var(--mwt-p0); border-right:1px solid var(--mwt-line); }
+#app-mount nav[aria-label] [class^="scroller_"] { background-color:transparent; }
+#app-mount :is([class^="members_"],[class^="membersWrap_"]) { background:var(--mwt-p0); border-left:1px solid var(--mwt-line); }
+#app-mount [class^="member_"] { background-color:transparent; }
+#app-mount [class^="guilds_"] { background:var(--mwt-ink); box-shadow:inset -1px 0 var(--mwt-line); }
+#app-mount [class^="guilds_"] [class^="pill_"] [class^="item_"] { background:var(--mwt-main); border-radius:0; box-shadow:0 0 6px color-mix(in srgb, var(--mwt-main) 60%, transparent); }
+#app-mount [class^="guilds_"] [class*="childWrapper_"] { background:var(--mwt-p3); color:var(--mwt-main); }
+
+/* Title bar reads like a terminal header */
+#app-mount [class^="bar_"]:has([class*="title_"]) { background:var(--mwt-p1); box-shadow:inset 0 -1px var(--mwt-line); }
+#app-mount [class^="bar_"] [class^="title_"] { color:var(--mwt-main); font:700 12px var(--mwt-mono); letter-spacing:1px; text-transform:uppercase; }
+@media(min-width:900px) {
+ #app-mount [class^="bar_"]:has([class*="title_"])::before {
+  content:"MW-OS  //  " var(--mwt-name) "  ▮ ONLINE"; position:absolute; left:90px; top:50%; transform:translateY(-50%);
+  color:var(--mwt-alert); font:700 11px var(--mwt-mono); letter-spacing:1.5px; pointer-events:none;
+ }
+}
+
+/* Section headers: uppercase with a prompt */
+#app-mount :is([class^="membersGroup_"],[class^="containerDefault_"] h3,[class^="privateChannelsHeaderContainer_"],[class^="sidebar_"] h2) {
+ font:700 11px var(--mwt-mono); letter-spacing:1.6px; text-transform:uppercase; color:var(--mwt-dim);
+}
+#app-mount :is([class^="membersGroup_"],[class^="privateChannelsHeaderContainer_"])::before { content:"> "; color:var(--mwt-main); }
+#app-mount [class^="subtitleContainer_"] { border-bottom:1px solid var(--mwt-line); }
+
+/* Channel selection: inverted block like a highlighted menu row */
+#app-mount [class^="sidebar_"] :is([class*="modeSelected_"] [class^="link_"],a[aria-current="page"],[class*="selected_"] [class^="interactive_"]),
+#app-mount [class^="privateChannels_"] :is([class*="selected_"],[aria-selected="true"]) {
+ background:color-mix(in srgb, var(--mwt-main) 9%, transparent); box-shadow:inset 3px 0 var(--mwt-main); border-radius:0;
+}
+#app-mount [class*="modeSelected_"] [class^="name_"] { color:var(--mwt-main); }
+#app-mount [class^="sidebar_"] [class^="link_"]:hover { box-shadow:inset 1px 0 var(--mwt-dim); border-radius:0; }
+
+/* Unread and badges are system alerts */
+#app-mount :is([class^="numberBadge_"],[class^="newMessagesBar_"]) { background-color:var(--mwt-alert)!important; color:#fff; border-radius:0; }
+#app-mount [class^="unread_"] { background-color:var(--mwt-main)!important; box-shadow:0 0 6px var(--mwt-main); }
+
+/* ── Panels with cut corners ───────────────────────────────── */
+#app-mount :is([class^="panels_"],[role=menu],[class^="channelTextArea_"],[class^="authBox_"]) {
+ clip-path:polygon(0 0, calc(100% - var(--mwt-cut)) 0, 100% var(--mwt-cut), 100% 100%, var(--mwt-cut) 100%, 0 calc(100% - var(--mwt-cut)));
+ border-radius:0;
+}
+#app-mount [class^="panels_"] { background:var(--mwt-p1); border:1px solid var(--mwt-line); border-left:3px solid var(--mwt-main); }
+#app-mount [class^="panels_"] [class^="container_"] { background:transparent; }
+#app-mount [class^="panels_"] [class^="title_"] { color:var(--mwt-main); font:700 12px var(--mwt-mono); }
+#app-mount [class^="panels_"] [class*="rtcConnectionStatusConnected_"] { color:var(--mwt-ok); }
+#app-mount [class^="panels_"] button:enabled:hover { box-shadow:inset 0 -2px var(--mwt-main); }
+#app-mount [role=menu] { background:var(--mwt-p1); border:1px solid var(--mwt-edge); border-top:2px solid var(--mwt-alert); }
+#app-mount [role=menu] [role=menuitem]:is(:hover,[class*="focused_"]) { background:var(--mwt-main)!important; color:var(--mwt-ink)!important; border-radius:0; }
+#app-mount [role=menu] [role=menuitem]:is(:hover,[class*="focused_"]) * { color:var(--mwt-ink)!important; }
+
+/* Message input is the command line */
+#app-mount [class^="channelTextArea_"] { background:var(--mwt-p0); border:1px solid var(--mwt-edge); }
+#app-mount [class^="channelTextArea_"]:focus-within { border-color:var(--mwt-dim); box-shadow:inset 3px 0 var(--mwt-main); }
+#app-mount [class^="channelTextArea_"] [class*="placeholder_"]::before { content:"$ "; color:var(--mwt-main); }
+#app-mount [class^="channelTextArea_"] [class*="placeholder_"]::after { content:"▮"; color:var(--mwt-main); margin-left:4px; animation:mwt-blink 1.1s steps(1) infinite; }
+@keyframes mwt-blink { 50% { opacity:0; } }
+#app-mount [class^="channelTextArea_"] [role=textbox] { caret-color:var(--mwt-main); }
+
+/* ── Messages ──────────────────────────────────────────────── */
+#app-mount [class^="chatContent_"] [id^="chat-messages-"]:hover { background-color:color-mix(in srgb, var(--mwt-main) 3%, transparent); box-shadow:inset 2px 0 color-mix(in srgb, var(--mwt-main) 33%, transparent); }
+#app-mount [class^="chatContent_"] [class*="mentioned_"] { box-shadow:inset 3px 0 var(--mwt-alert); background-color:color-mix(in srgb, var(--mwt-alert) 7%, transparent); }
+#app-mount [class^="chatContent_"] [class^="username_"] { letter-spacing:.3px; }
+#app-mount :is([class^="timestamp_"],code,pre) { font-family:var(--mwt-mono); }
+#app-mount [class^="chatContent_"] [class^="timestamp_"] { color:var(--mwt-faint); }
+#app-mount [class^="chatContent_"] pre code { background:var(--mwt-p0); border:1px solid var(--mwt-edge-soft); border-left:3px solid var(--mwt-link); color:var(--mwt-text); border-radius:0; }
+#app-mount [class^="chatContent_"] :not(pre) > code { background:var(--mwt-p3); color:var(--mwt-main); border-radius:0; }
+#app-mount [class^="chatContent_"] blockquote { color:var(--mwt-text); }
+#app-mount [class^="chatContent_"] [class^="divider_"] { border-color:var(--mwt-edge); }
+#app-mount [class^="chatContent_"] [class^="divider_"] [class^="content_"] { font:700 10px var(--mwt-mono); letter-spacing:1px; color:var(--mwt-main); background:var(--mwt-p1); text-transform:uppercase; }
+#app-mount [class^="chatContent_"] [class^="reaction_"] { border-radius:0; }
+#app-mount [class^="chatContent_"] [class^="reaction_"][class*="reactionMe_"] { background:color-mix(in srgb, var(--mwt-link) 8%, transparent); border-color:var(--mwt-link); }
+#app-mount :is([class^="embedFull_"],[class*="embedFull_"]) { border-radius:0; background:var(--mwt-p2); border-left-color:var(--mwt-link)!important; }
+#app-mount a { text-decoration-color:color-mix(in srgb, var(--mwt-link) 40%, transparent); }
+
+/* Avatars as square ID chips */
+#app-mount :is([class^="chatContent_"],[class^="members_"]) :is(img[class^="avatar_"],[class^="avatar_"] img) { border-radius:2px; }
+
+/* Voice */
+#app-mount [class^="voiceUser_"] [class*="speaking_"] { box-shadow:0 0 0 2px var(--mwt-link),0 0 8px color-mix(in srgb, var(--mwt-link) 53%, transparent); }
+#app-mount [class^="voiceUser_"] [class*="speaking_"] + [class*="name_"] { color:var(--mwt-link); }
+
+/* Tabs and buttons */
+#app-mount [role=tablist] [role=tab][aria-selected=true] { color:var(--mwt-ink); background:var(--mwt-main); box-shadow:none; border-radius:0; }
+#app-mount [class*="addFriend_"][role=tab]:not([aria-selected=true]) { background:var(--mwt-alert)!important; color:#fff; border-radius:0; }
+#app-mount button[class*="lookFilled_"][class*="colorBrand_"] { border-radius:0; }
+#app-mount :is([class^="searchBarComponent_"],[class^="privateChannels_"] [class^="searchBar_"] button) {
+ background:var(--mwt-p0); color:var(--mwt-dim); border-radius:0; box-shadow:inset 0 0 0 1px var(--mwt-edge); font:500 12px var(--mwt-mono);
+}
+#app-mount :focus-visible { outline-color:var(--mwt-main); }
+
+/* Friends and activity */
+#app-mount [class^="peopleListItem_"] { border-color:color-mix(in srgb, var(--mwt-main) 9%, transparent); }
+#app-mount [class^="peopleListItem_"]:hover { background:color-mix(in srgb, var(--mwt-main) 5%, transparent); }
+#app-mount [class^="peopleListItem_"] [class^="actionButton_"] { background:var(--mwt-p2); color:var(--mwt-soft); border-radius:0; }
+#app-mount [class^="peopleListItem_"] [class^="actionButton_"]:hover { color:var(--mwt-main); }
+#app-mount [class^="peopleListItem_"] [class^="actionButton_"][class*="danger_"]:hover { color:var(--mwt-alert); }
+#app-mount [class^="nowPlayingColumn_"] { background:var(--mwt-p0); border-left:1px solid var(--mwt-line); }
+#app-mount [class^="nowPlayingColumn_"] h2 { font:700 13px var(--mwt-mono); color:var(--mwt-main); letter-spacing:1.4px; text-transform:uppercase; }
+#app-mount [class^="nowPlayingColumn_"] [class^="itemCard_"] { background:var(--mwt-p2); border-color:var(--mwt-edge-soft); border-radius:0; }
+
+/* Login */
+#app-mount [class^="authBox_"] { background:var(--mwt-p1); border:1px solid var(--mwt-edge); border-top:3px solid var(--mwt-main); box-shadow:0 18px 60px #000c; }
+#app-mount [class^="authBox_"]::before { content:"MW-OS // SECURE LINK  ▮"; display:block; color:var(--mwt-main); font:700 12px var(--mwt-mono); letter-spacing:2px; margin:0 0 15px; }
+
+/* ── Code: for reading, not just decoration ─────────────────── */
+#app-mount [class^="chatContent_"] pre code { font-size:13px; line-height:1.55; tab-size:4; white-space:pre; overflow-x:auto; }
+#app-mount .hljs { color:var(--mwt-text); }
+#app-mount :is(.hljs-comment,.hljs-quote) { color:var(--mwt-faint); font-style:italic; }
+#app-mount :is(.hljs-keyword,.hljs-selector-tag,.hljs-meta,.hljs-doctag) { color:#ff8fa3; }
+#app-mount :is(.hljs-string,.hljs-regexp,.hljs-symbol) { color:#ffd98a; }
+#app-mount :is(.hljs-number,.hljs-literal,.hljs-bullet) { color:#c9a6ff; }
+#app-mount :is(.hljs-title,.hljs-section,.hljs-name,.hljs-built_in) { color:var(--mwt-main); }
+#app-mount :is(.hljs-type,.hljs-attr,.hljs-attribute,.hljs-property,.hljs-variable) { color:var(--mwt-link); }
+#app-mount .hljs-addition { color:var(--mwt-ok); background:color-mix(in srgb, var(--mwt-ok) 12%, transparent); }
+#app-mount .hljs-deletion { color:#ff8a93; background:color-mix(in srgb, var(--mwt-alert) 14%, transparent); }
+#app-mount .vc-shiki-root { border:1px solid var(--mwt-edge-soft); border-left:3px solid var(--mwt-link); border-radius:0; }
+#app-mount .vc-shiki-btn { background:var(--mwt-p4); color:var(--mwt-text); border-radius:0; }
+
+/* ── Files, embeds, replies, spoilers, polls ───────────────── */
+#app-mount [class^="file_"] { background:var(--mwt-p2); border:1px solid var(--mwt-edge); border-left:3px solid var(--mwt-main); border-radius:0; box-shadow:none; }
+#app-mount :is([class^="fileNameLink_"],[class^="filenameLinkWrapper_"] a) { color:var(--mwt-link); }
+#app-mount [class^="repliedMessage_"] { color:var(--mwt-soft); }
+#app-mount [class^="repliedMessage_"]::before { border-color:var(--mwt-dim); border-radius:0; }
+#app-mount [class^="replyBar_"] { background:var(--mwt-p3); border-left:3px solid var(--mwt-link); border-radius:0; }
+#app-mount [class^="spoilerContent_"] { border-radius:0; }
+#app-mount [class^="pollContainer_"] [class^="answer_"] { border-radius:0; }
+#app-mount :is([class^="threadSuggestionBar_"],[class^="searchResult_"]) { background:var(--mwt-p2); border:1px solid var(--mwt-edge-soft); border-radius:0; }
+#app-mount [class^="searchResult_"]:hover { border-color:var(--mwt-dim); }
+#app-mount [class^="jumpToPresentBar_"] { background:var(--mwt-p4); border-top:1px solid var(--mwt-dim); border-radius:0; }
+
+/* ── Pop-ups: Ctrl+K, autocomplete, tooltips, pins, toasts ─── */
+#app-mount [class^="quickswitcher_"] { background:var(--mwt-p1); border:1px solid var(--mwt-edge); border-top:2px solid var(--mwt-main); border-radius:0; }
+#app-mount [class^="autocomplete_"] { background:var(--mwt-p1); border:1px solid var(--mwt-edge); border-top:2px solid var(--mwt-main); border-radius:0; }
+#app-mount [class^="autocompleteRow_"] [aria-selected="true"], #app-mount [class^="autocompleteRow_"][aria-selected="true"] { background:var(--mwt-pick); box-shadow:inset 3px 0 var(--mwt-main); border-radius:0; }
+#app-mount [class^="tooltipPrimary_"] { --tooltip-pointer-bg:var(--mwt-edge); background:var(--mwt-p1); border:1px solid var(--mwt-edge); border-radius:0; }
+#app-mount [class^="messagesPopoutWrap_"] { background:var(--mwt-p1); border:1px solid var(--mwt-edge); border-radius:0; }
+#app-mount [class^="keybind_"] { background:var(--mwt-p3); border:1px solid var(--mwt-edge); color:var(--mwt-main); border-radius:0; }
+
+/* ── Calls and Vencord extras ──────────────────────────────── */
+#app-mount [class^="callContainer_"] { background:var(--mwt-ink); }
+#app-mount [class^="callContainer_"] [class^="tile_"] { border-radius:2px; }
+#app-mount #vc-spotify-player { background:var(--mwt-p2); border-bottom:1px solid var(--mwt-line); border-radius:0; }
+#app-mount .vc-spotify-button:hover { color:var(--mwt-main); }
+
+/* "Read All" button above the server list: fit the monospace font */
+#app-mount [class^="guilds_"] button[class*="vc-ranb-button"], #app-mount .vc-ranb-button { font-size:10px; padding:2px 0; width:100%; min-width:0; }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+ #app-mount [class^="channelTextArea_"] [class*="placeholder_"]::after { animation:none; }
+}

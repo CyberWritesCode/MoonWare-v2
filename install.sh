@@ -28,6 +28,7 @@ ask()  { # question; default is no
 uninstall() {
     ask 'Remove MoonWare v2 and its settings? Installed packages stay.' || exit 0
     [[ ${MOONWARE_SESSION:-} != v2 ]] || die 'Log out of MoonWare first, then run this from another session or a text console.'
+    if cmp -s "$HOME/MoonWare-v2/session/shell/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"; then rm -f "$HOME/.config/fastfetch/config.jsonc"; fi
     rm -rf "$HOME/MoonWare-v2" "$HOME/.cache/moonware-v2" "$HOME/.local/share/sounds/MoonWare"
     for c in "${CONFIGS[@]}"; do rm -rf "$HOME/.config/moonware-$c"; done
     for b in "${BINS[@]}"; do rm -f "$HOME/.local/bin/$b"; done
@@ -99,6 +100,9 @@ main() {
     if [[ ! -e $HOME/.config/kitty/kitty.conf ]]; then
         mkdir -p "$HOME/.config/kitty"
         echo 'include ~/MoonWare-v2/session/kitty/kitty.conf' > "$HOME/.config/kitty/kitty.conf"
+    fi
+    if [[ ! -e $HOME/.config/fastfetch/config.jsonc ]]; then
+        install -D -m 644 "$src/files/session/shell/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"
     fi
     # kitty crashes on VirtualBox's 3D driver, so only kitty draws in software there.
     if [[ $vm == oracle && ! -e $HOME/.local/bin/kitty ]]; then
