@@ -50,6 +50,20 @@ Dogtown is the test zone. Experiments such as the skyline visualizer and the CRT
 
 If you use Vesktop or Vencord, a theme called MoonWare Terminal is added to its theme list. Turn it on under Settings, Themes. Its colours follow the wallpaper. If you install Discord later, change the wallpaper once and the theme appears.
 
+## Known issue: HDMI screen stays black after sleep
+
+On laptops where the HDMI port is wired to an NVIDIA card, an external screen may not come back after the screens have been off for a while. This was seen once and the cause is not confirmed. The likely one is the card's own power saving.
+
+To bring it back without a restart, open a terminal on the laptop screen and run:
+
+```sh
+echo detect | sudo tee /sys/class/drm/card*-HDMI*/status
+hyprctl reload
+~/MoonWare-v2/session/wall
+```
+
+The first line makes the port look for the screen again, the second lets Hyprland pick it up, and the third puts the wallpaper back. If that does not help, unplug the cable, plug it back in, or restart.
+
 ## Remove it
 
 Log out, open a text console with Ctrl + Alt + F3, and run:
