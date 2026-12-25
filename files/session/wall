@@ -5,20 +5,23 @@ export XDG_CACHE_HOME="$HOME/.cache/moonware-v2"
 mkdir -p "$XDG_CACHE_HOME"
 exec 9>"$XDG_RUNTIME_DIR/mw-wall.lock"
 flock -n 9 || exit 0
-name=$(cat "$XDG_CACHE_HOME/current" 2>/dev/null || echo night-city)
-names=(night-city pacifica kabuki dogtown watson westbrook city-center heywood santo-domingo badlands shizuka)
-known() { [[ " ${names[*]} " == *" $1 "* && -f walls/$1.png ]]; }
-known "$name" || name=night-city
+name=$(cat "$XDG_CACHE_HOME/current" 2>/dev/null || true)
+# Themes come from session/theme: the installed built-in ones, then your own. Hidden ones are skipped by next.
+./theme link || true
+mapfile -t all < <(./theme names --all); mapfile -t names < <(./theme names)
+known() { [[ -n $1 && " ${all[*]} " == *" $1 "* && -f walls/$1.png ]]; }
+first=${names[0]:-night-city}
+known "$name" || name=$first
 if ! awww query -n mw2 >/dev/null 2>&1; then
  awww-daemon -n mw2 --no-cache 9>&- >"$XDG_CACHE_HOME/wall.log" 2>&1 &
  for i in {1..50}; do awww query -n mw2 2>/dev/null | grep -q 'x' && break; sleep .1; done
 fi
 case "${1:-restore}" in
- next) # the next one that is installed
-  for i in "${!names[@]}"; do [[ ${names[i]} == "$name" ]] && break; done
-  for ((k = 1; k <= ${#names[@]}; k++)); do n=${names[(i + k) % ${#names[@]}]}; known "$n" && { name=$n; break; }; done ;;
+ next) # the next visible one
+  at=-1; for i in "${!names[@]}"; do if [[ ${names[i]} == "$name" ]]; then at=$i; fi; done
+  if (( ${#names[@]} )); then name=${names[(at + 1) % ${#names[@]}]}; fi ;;
  calm) # there and back again
-  if [[ $name == shizuka ]]; then name=$(cat "$XDG_CACHE_HOME/before-calm" 2>/dev/null || echo night-city); known "$name" || name=night-city
+  if [[ $name == shizuka ]]; then name=$(cat "$XDG_CACHE_HOME/before-calm" 2>/dev/null || true); known "$name" || name=$first
    back=$(cat "$XDG_CACHE_HOME/before-calm-ws" 2>/dev/null || true); rm -f "$XDG_CACHE_HOME/before-calm-ws"
    if [[ $back =~ ^[0-9]+$ ]]; then hyprctl dispatch "hl.dsp.focus({workspace=$back})" >/dev/null 2>&1 || true; fi
   elif known shizuka; then echo "$name" >"$XDG_CACHE_HOME/before-calm"; name=shizuka
@@ -29,7 +32,7 @@ case "${1:-restore}" in
    fi; fi ;;
  *) if known "${1:-}"; then name=$1; fi ;;
 esac
-[[ -f walls/$name.png ]] || name=night-city
+[[ -f walls/$name.png ]] || { echo "No wallpaper found in $PWD/walls" >&2; exit 1; }
 awww img -n mw2 "$PWD/walls/$name.png" -t fade --transition-duration 0.42 --transition-fps 30
 echo "$name" >"$XDG_CACHE_HOME/current"
 "$PWD/tint" "$name" 9>&- || true

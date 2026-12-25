@@ -130,7 +130,7 @@ def display():
     button(r,'Wake screens',lambda:launch(str(D/'displays'),'wake'))
     label(body,'WALLPAPER    /    ALL DISPLAYS','title')
     selected=Path.home()/'.cache/moonware-v2/current'
-    names=[n for n in ('night-city','pacifica','kabuki','dogtown','watson','westbrook','city-center','heywood','santo-domingo','badlands','shizuka') if (D/'walls'/(n+'.png')).is_file()]
+    names=[n for n in read(str(D/'theme'),'names').split() if (D/'walls'/(n+'.png')).is_file()]
     grid=add(body,Gtk.Grid(column_spacing=8,row_spacing=8,column_homogeneous=True))
     for i,n in enumerate(names):
         r=row(True);r.set_hexpand(True);grid.attach(r,i%5,i//5,1,1)

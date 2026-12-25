@@ -1,0 +1,127 @@
+#!/usr/bin/python3
+"""MoonWare themes: list them, hide or remove some, or make your own.
+
+moonware-theme list                 all installed themes and their state
+moonware-theme set NAME             switch to a theme
+moonware-theme hide NAME...         keep it installed, but out of the picker and the cycle
+moonware-theme show NAME...         bring it back
+moonware-theme remove NAME...       take it off this computer (your own ones go to the trash)
+moonware-theme new NAME IMAGE       make a theme from a picture, colours are picked from it
+moonware-theme check [NAME...]      look for mistakes in your own themes
+
+Your own themes live in ~/.config/moonware-themes/NAME and survive updates.
+"""
+import colorsys,json,re,subprocess as sp,sys
+from pathlib import Path
+H=Path.home();S=Path(__file__).resolve().parent;W=S/'walls';MINE=H/'.config/moonware-themes';HIDDEN=MINE/'hidden'
+CURRENT=H/'.cache/moonware-v2/current'
+BUILTIN=['night-city','pacifica','kabuki','dogtown','watson','westbrook','city-center','heywood','santo-domingo','badlands','shizuka']
+KEYS=('accent','dim','hot','pop','night')
+NAME=re.compile(r'[a-z0-9][a-z0-9-]{0,23}');HEX=re.compile(r'#[0-9a-fA-F]{6}')
+def problems(d):
+    """Why a folder is not a usable theme; empty when it is fine."""
+    if not NAME.fullmatch(d.name):return ['the name may only have a-z, 0-9 and -, 24 at most']
+    if d.name in BUILTIN:return ['this name belongs to a built-in theme']
+    out=[] if (d/'wall.png').is_file() else ['wall.png is missing']
+    try:t=json.loads((d/'theme.json').read_text())
+    except OSError:return out+['theme.json is missing']
+    except ValueError as e:return out+[f'theme.json is not valid JSON: {e}']
+    if not isinstance(t,dict):return out+['theme.json must be an object']
+    out+=[f'"{k}" must be a colour like "#61eaf3"' for k in KEYS if not HEX.fullmatch(str(t.get(k,'')))]
+    if not isinstance(t.get('calm',False),bool):out.append('"calm" must be true or false')
+    return out
+def own():
+    """{name: colours} of every usable theme in ~/.config/moonware-themes."""
+    if not MINE.is_dir():return {}
+    return {d.name:json.loads((d/'theme.json').read_text()) for d in sorted(MINE.iterdir()) if d.is_dir() and not problems(d)}
+def link():
+    """Make own wallpapers reachable next to the built-in ones, and drop dead links."""
+    if not W.is_dir():return
+    mine=own()
+    for f in W.glob('*.png'):
+        if f.is_symlink() and f.stem not in mine:f.unlink()
+    for n in mine:
+        f=W/(n+'.png');t=MINE/n/'wall.png'
+        if f.is_symlink() and f.readlink()==t:continue
+        f.unlink(missing_ok=True);f.symlink_to(t)
+def installed():return [n for n in BUILTIN+list(own()) if (W/(n+'.png')).is_file()]
+def hidden():
+    try:return set(HIDDEN.read_text().split())
+    except OSError:return set()
+def visible():
+    h=hidden();return [n for n in installed() if n not in h] or installed()[:1]
+def current():
+    try:return CURRENT.read_text().strip()
+    except OSError:return ''
+def die(s):sys.exit('theme: '+s)
+def need(names):
+    if not names:die('which one? See: moonware-theme list')
+    for n in names:
+        if n not in installed():die(f'{n} is not installed. See: moonware-theme list')
+    return names
+def leave(names):
+    """Move away from a theme that is about to disappear."""
+    if current() in names:
+        rest=[n for n in visible() if n not in names] or [n for n in installed() if n not in names]
+        sp.run([str(S/'wall'),rest[0]])
+def palette(img):
+    """Five colours from a picture: its two strongest hues, a light one, and two dark ones to sit behind text."""
+    raw=sp.run(['ffmpeg','-v','error','-i',str(img),'-vf','scale=96:54','-frames:v','1','-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True).stdout
+    px=[colorsys.rgb_to_hsv(*(c/255 for c in raw[i:i+3])) for i in range(0,len(raw)-2,3)]
+    if not px:die('ffmpeg could not read that picture')
+    bins=[0]*24
+    for h,s,v in px:bins[int(h*24)%24]+=(s*v)**1.5
+    a=max(range(24),key=bins.__getitem__)
+    far=[i for i in range(24) if min((i-a)%24,(a-i)%24)>=4];b=max(far,key=bins.__getitem__)
+    if bins[b]<bins[a]*.02:b=(a+10)%24      # one-colour picture: take a contrast
+    grey=sum(bins)<len(px)*.004
+    hx=lambda h,s,v:'#'+''.join(f'{round(c*255):02x}' for c in colorsys.hsv_to_rgb(h,0 if grey else s,v))
+    A,B=(a+.5)/24,(b+.5)/24
+    return dict(accent=hx(A,.55,.96),dim=hx(A,.55,.25),hot=hx(B,.62,.98),pop=hx(A,.2,.97),night=hx(A,.5,.08))
+def new(name,image):
+    d=MINE/name;src=Path(image).expanduser()
+    if not NAME.fullmatch(name):die('use a-z, 0-9 and - for the name, 24 at most')
+    if name in BUILTIN:die(f'{name} is a built-in theme, pick another name')
+    if d.exists():die(f'{d} already exists')
+    if not src.is_file():die(f'no picture at {src}')
+    colours=palette(src);d.mkdir(parents=True)
+    if sp.run(['ffmpeg','-v','error','-i',str(src),'-vf',"scale='min(3840,iw)':-2",'-frames:v','1',str(d/'wall.png')]).returncode:
+        (d/'wall.png').unlink(missing_ok=True);d.rmdir();die('ffmpeg could not convert that picture')
+    (d/'theme.json').write_text(json.dumps(colours|{'calm':False},indent=2)+'\n');link()
+    print(f'Made {name}. Try it:   moonware-theme set {name}\nChange its colours:   {d}/theme.json   and set it again.')
+def main(a):
+    cmd,rest=(a[0] if a else 'list'),a[1:]
+    if cmd=='names':print('\n'.join(installed() if '--all' in rest else visible()))     # used by wall and the control center
+    elif cmd=='link':link()
+    elif cmd=='list':
+        link();h=hidden();c=current()
+        for n in installed():print(('▶ ' if n==c else '  ')+n.ljust(26)+', '.join(filter(None,('yours' if n not in BUILTIN else '','hidden' if n in h else ''))))
+        for n in problems_all():print('! '+n)
+    elif cmd=='set':
+        link();need(rest[:1]);sys.exit(sp.run([str(S/'wall'),rest[0]]).returncode)
+    elif cmd in('hide','show'):
+        need(rest);h=hidden();h=h|set(rest) if cmd=='hide' else h-set(rest)
+        if cmd=='hide' and not set(installed())-h:die('at least one theme has to stay visible')
+        MINE.mkdir(parents=True,exist_ok=True);HIDDEN.write_text(''.join(n+'\n' for n in sorted(h)))
+        if cmd=='hide':leave(rest)
+        print({'hide':'Hidden','show':'Visible'}[cmd]+': '+', '.join(rest))
+    elif cmd=='remove':
+        need(rest)
+        if not set(installed())-set(rest):die('at least one theme has to stay')
+        leave(rest)
+        for n in rest:
+            if n in BUILTIN:(W/(n+'.png')).unlink();print(f'Removed {n}. Running the installer again brings it back.')
+            elif sp.run(['gio','trash',str(MINE/n)]).returncode==0:print(f'Moved {n} to the trash.')
+            else:print(f'Could not move {n} to the trash. It is in {MINE/n}')
+        link();h=hidden()-set(rest)
+        if HIDDEN.exists():HIDDEN.write_text(''.join(n+'\n' for n in sorted(h)))
+    elif cmd=='new':
+        if len(rest)!=2:die('usage: moonware-theme new NAME IMAGE')
+        new(*rest)
+    elif cmd=='check':
+        bad=problems_all(rest);print('\n'.join(bad) or 'All good.');sys.exit(bool(bad))
+    else:print(__doc__.strip());sys.exit(0 if cmd in('help','-h','--help') else 2)
+def problems_all(only=()):
+    ds=[MINE/n for n in only] if only else [d for d in sorted(MINE.iterdir()) if d.is_dir()] if MINE.is_dir() else []
+    return [f'{d.name}: {p}' for d in ds for p in problems(d)]
+if __name__=='__main__':main(sys.argv[1:])

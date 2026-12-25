@@ -3,6 +3,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/CyberWritesCode/MoonWare-v2/main/install.sh | bash
 # Options (after "bash -s --"): --yes  no questions   --no-login  leave the login screen alone
 #                               --uninstall  remove MoonWare again
+#   --themes all | kabuki,shizuka   which themes to install, instead of the menu
+#   --theme kabuki                  the one to start with
 # MOONWARE_SRC=/path/to/checkout installs from a local copy.
 set -euo pipefail
 
@@ -25,6 +27,49 @@ ask()  { # question; default is no
     [[ $reply == [yY]* ]]
 }
 
+order=(night-city pacifica kabuki dogtown watson westbrook city-center heywood santo-domingo badlands shizuka)
+about=('red sun, cyan' 'cold blue' 'pink neon' 'green, test zone for experiments' 'teal and rust' 'violet pagoda' 'white and gold'
+ 'sunset orange' 'industrial yellow' 'desert dusk' 'calm teahouse, very early development')
+has() { local x=$1 y; shift; for y in "$@"; do [[ $x != "$y" ]] || return 0; done; return 1; }
+tty_read() { printf '\e[1;33m?\e[0m %s ' "$1" > /dev/tty; read -r reply < /dev/tty || die 'No answer. Nothing was installed.'; }
+
+choose_themes() { # sets picked and start
+    local i n bad list ok
+    if [[ -n $themes ]]; then
+        if [[ $themes == all ]]; then picked=("${order[@]}"); else read -ra picked <<< "${themes//,/ }"; fi
+    elif (( yes )); then picked=("${order[@]}"); [[ -z $start ]] || has "$start" "${order[@]}" || die "Unknown theme $start"
+    else
+        say 'Themes'
+        for i in "${!order[@]}"; do printf '  %2d  %-15s %s\n' $((i + 1)) "${order[i]}" "${about[i]}"; done
+        while :; do
+            tty_read 'Which ones? Numbers or names, like "1 3 11". Enter installs all:'
+            read -ra list <<< "${reply//,/ }"; picked=() bad=
+            [[ ${#list[@]} -gt 0 && ${list[0]} != all ]] || { picked=("${order[@]}"); break; }
+            for n in "${list[@]}"; do
+                if [[ $n =~ ^[0-9]{1,2}$ ]] && (( 10#$n >= 1 && 10#$n <= ${#order[@]} )); then n=${order[10#$n - 1]}; fi
+                if ! has "$n" "${order[@]}"; then bad=$n; elif ! has "$n" "${picked[@]}"; then picked+=("$n"); fi
+            done
+            [[ -n $bad ]] || break
+            warn "I don't know \"$bad\"."
+        done
+    fi
+    (( ${#picked[@]} )) || die 'No theme chosen.'
+    for n in "${picked[@]}"; do has "$n" "${order[@]}" || die "Unknown theme $n. There are: ${order[*]}"; done
+    if [[ -n $start ]]; then has "$start" "${picked[@]}" || die "$start is not among the themes to install."; return; fi
+    # Keep the one in use when updating, your own ones too.
+    start=${picked[0]} n=$(cat "$HOME/.cache/moonware-v2/current" 2>/dev/null || true)
+    if [[ -n $n ]] && { has "$n" "${picked[@]}" || [[ -f $HOME/.config/moonware-themes/$n/theme.json ]]; }; then start=$n; fi
+    if (( ! yes )) && [[ -z $themes ]] && (( ${#picked[@]} > 1 )); then
+        while :; do
+            tty_read "Start with which one? Enter for $start:"
+            n=${reply// /}; [[ -n $n ]] || break
+            if [[ $n =~ ^[0-9]{1,2}$ ]] && (( 10#$n >= 1 && 10#$n <= ${#order[@]} )); then n=${order[10#$n - 1]}; fi
+            if has "$n" "${picked[@]}"; then start=$n; break; fi
+            warn "\"$n\" is not one of the themes you picked."
+        done
+    fi
+}
+
 uninstall() {
     ask 'Remove MoonWare v2 and its settings? Installed packages stay.' || exit 0
     [[ ${MOONWARE_SESSION:-} != v2 ]] || die 'Log out of MoonWare first, then run this from another session or a text console.'
@@ -32,17 +77,19 @@ uninstall() {
     rm -rf "$HOME/MoonWare-v2" "$HOME/.cache/moonware-v2" "$HOME/.local/share/sounds/MoonWare"
     for c in "${CONFIGS[@]}"; do rm -rf "$HOME/.config/moonware-$c"; done
     for b in "${BINS[@]}"; do rm -f "$HOME/.local/bin/$b"; done
-    rm -f "$HOME/.config/fish/conf.d/moonware.fish"
+    rm -f "$HOME/.config/fish/conf.d/moonware.fish" "$HOME/.local/bin/moonware-theme"
     if grep -qs '^include ~/MoonWare-v2/' "$HOME/.config/kitty/kitty.conf"; then rm -f "$HOME/.config/kitty/kitty.conf"; fi
     if grep -qs LIBGL_ALWAYS_SOFTWARE "$HOME/.local/bin/kitty"; then rm -f "$HOME/.local/bin/kitty"; fi
     sudo rm -f /usr/local/bin/moonware-v2-session /usr/share/wayland-sessions/moonware-v2.desktop /etc/sddm.conf.d/99-moonware.conf
     sudo rm -rf /usr/share/sddm/themes/moonware /var/lib/moonware-greeter
+    [[ ! -d $HOME/.config/moonware-themes ]] || say 'Your own themes are still in ~/.config/moonware-themes'
     say 'MoonWare removed. SDDM itself is still installed if you use it.'
 }
 
 main() {
-    yes=0 login=1 action=install
-    for a in "$@"; do case $a in
+    yes=0 login=1 action=install themes='' start=''
+    while (( $# )); do a=$1; shift; case $a in
+        --themes|--theme) [[ -n ${1:-} ]] || die "$a needs a name"; if [[ $a == --themes ]]; then themes=$1; else start=$1; fi; shift ;;
         --yes) yes=1 ;; --no-login) login=0 ;; --uninstall) action=uninstall ;;
         *) die "Unknown option $a" ;;
     esac; done
@@ -79,6 +126,9 @@ main() {
     fi
     [[ -r $src/files/session/hypr/hyprland.lua ]] || die 'The download looks incomplete.'
 
+    choose_themes
+    say "Themes: ${picked[*]}  ·  starting with $start"
+
     say 'Installing packages (sudo)'
     sudo pacman -Syu --needed --noconfirm "${PKGS[@]}"
 
@@ -89,6 +139,8 @@ main() {
     for c in "${CONFIGS[@]}"; do keep "$HOME/.config/moonware-$c"; done
     mkdir -p "$HOME/MoonWare-v2" "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/sounds/MoonWare" "$HOME/.cache/moonware-v2"
     cp -r "$src/files/session" "$HOME/MoonWare-v2/session"
+    for n in "${order[@]}"; do has "$n" "${picked[@]}" || rm -f "$HOME/MoonWare-v2/session/walls/$n.png"; done
+    ln -sfn "$HOME/MoonWare-v2/session/theme" "$HOME/.local/bin/moonware-theme"
     install -m 755 "$src/files/recover" "$HOME/MoonWare-v2/recover"
     cp -r "$src/files/config/." "$HOME/.config/"
     cp -r "$src/files/sounds/." "$HOME/.local/share/sounds/MoonWare/"
@@ -124,14 +176,19 @@ main() {
         sudo systemctl enable sddm.service >/dev/null 2>&1
         sudo systemctl set-default graphical.target >/dev/null 2>&1
     fi
-    echo night-city > "$HOME/.cache/moonware-v2/current"
-    "$HOME/MoonWare-v2/session/tint" night-city --files
+    "$HOME/MoonWare-v2/session/theme" link
+    [[ -f $HOME/MoonWare-v2/session/walls/$start.png ]] || start=${picked[0]}
+    # Picked by hand means you want to see it, even if it was hidden before.
+    if [[ -n $themes && $themes != all ]]; then "$HOME/MoonWare-v2/session/theme" show "${picked[@]}" >/dev/null; fi
+    echo "$start" > "$HOME/.cache/moonware-v2/current"
+    "$HOME/MoonWare-v2/session/tint" "$start" --files
     Hyprland --verify-config -c "$HOME/MoonWare-v2/session/hypr/hyprland.lua" 2>&1 | grep -q 'config ok' || die 'The Hyprland config did not pass its check. Nothing was started.'
 
     say 'Done. Reboot and choose "MoonWare v2".'
     echo '  Super + /                  all keybinds'
     echo '  Super + Space              app launcher'
     echo '  Super + Ctrl + Shift + W   next wallpaper'
+    echo '  moonware-theme help        hide, remove or make themes'
     [[ $vm == none ]] || echo '  Live rain is off in VMs. Turn it on in the control center under Display.'
     [[ $vm != oracle ]] || warn 'VirtualBox: 3D Acceleration must be on (Settings, Expert, Display), or login returns to the login screen.'
     [[ ! -d $old ]] || echo "  Your previous MoonWare files are in $old"

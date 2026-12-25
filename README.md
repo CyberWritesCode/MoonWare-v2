@@ -45,6 +45,14 @@ Shizuka is the calm one: a teahouse by the water, for music and a breather. **Su
 curl -fsSL https://raw.githubusercontent.com/CyberWritesCode/MoonWare-v2/main/install.sh | bash
 ```
 
+   It asks which themes you want. Press Enter for all of them, or type numbers. To skip the menu:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/CyberWritesCode/MoonWare-v2/main/install.sh | bash -s -- --themes kabuki,westbrook --theme kabuki
+```
+
+   `--themes all` installs everything. Run the same command again to update: the theme you use and your own themes are kept.
+
 3. Reboot and choose **MoonWare v2**.
 
 It downloads about 600 MB. If that crawls, put a mirror near you at the top of `/etc/pacman.d/mirrorlist` and run it again.
@@ -66,6 +74,18 @@ You can read [install.sh](install.sh) first. It updates the system, installs pac
 | Super + L | Lock |
 
 If your VM software catches the Super key, turn on its "grab keyboard" option.
+
+## Themes: hide, remove, make your own
+
+```sh
+moonware-theme list
+moonware-theme hide dogtown             # out of the picker and the cycle, still installed
+moonware-theme show dogtown             # back again
+moonware-theme remove dogtown           # off the desktop
+moonware-theme new sunset ~/photo.jpg   # your own, colours picked from the photo
+```
+
+You are not stuck with my ideas: [THEMES.md](THEMES.md) explains how to make your own. What changed and when is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Two bars
 

@@ -221,7 +221,7 @@ ShellRoot {
                     }
                     // Moon reflection on the water.
                     Repeater {
-                        model: root.calm ? 16 : 0
+                        model: root.palette.name==="shizuka" ? 16 : 0
                         Rectangle {
                             required property int index
                             readonly property int level: Number(root.levels[index]??0)
@@ -249,9 +249,9 @@ ShellRoot {
                             color: index%3 ? root.accent : "#fbd9dc"; opacity: .8*Math.min(1,way*8,(1-way)*8)
                         }
                     }
-                    // Dim the three building signs now and then, like failing neon.
+                    // Dim the three building signs now and then, like failing neon. Only the built-in pictures have them.
                     Repeater {
-                        model: root.calm ? [] : [[.078,.285,.06,.15],[.788,.21,.05,.13],[.872,.33,.05,.11]]
+                        model: root.calm || root.palette.own ? [] : [[.078,.285,.06,.15],[.788,.21,.05,.13],[.872,.33,.05,.11]]
                         Rectangle {
                             id: sign
                             required property var modelData
