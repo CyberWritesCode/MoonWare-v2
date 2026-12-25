@@ -93,6 +93,20 @@
     "b": [
      "SUPER+CTRL+SHIFT+W"
     ]
+   },
+   {
+    "k": "Super + Z",
+    "t": "Quiet place",
+    "b": [
+     "SUPER+Z"
+    ]
+   },
+   {
+    "k": "Super + Ctrl + B",
+    "t": "Pin / hide heavy bar",
+    "b": [
+     "SUPER+CTRL+B"
+    ]
    }
   ]
  },

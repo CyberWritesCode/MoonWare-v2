@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Dogtown experiment: short glitch bursts on the lock screen. Started by session/lock.
+"""Short glitch bursts on the lock screen. Started by session/lock.
 
 Only writes four small text files that labels in hypr/hyprlock-dogtown.conf read
 on a timer. Never signal hyprlock: its SIGUSR2 handler allocates memory and

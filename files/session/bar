@@ -1,0 +1,43 @@
+#!/bin/bash
+# Top bar and dock. light: Waybar (default). heavy: animated Quickshell version.
+# If the heavy one does not appear or dies, Waybar comes back for this session.
+set -u
+s=$HOME/MoonWare-v2/session dir=$HOME/.config/moonware-bar flag=$HOME/.cache/moonware-v2/bar-heavy pin=$HOME/.cache/moonware-v2/bar-pinned pidf=$XDG_RUNTIME_DIR/mw-bar.pid
+note() { notify-send -a MoonWare "$1" "$2" 2>/dev/null; }
+light() { pgrep -u "$UID" -x waybar >/dev/null || setsid -f waybar -c "$s/waybar/config.jsonc" -s "$s/waybar/style.css" >/dev/null 2>&1 9>&-; }
+# TERM, not `qs kill`: a clean exit aborts inside Qt (QWindow::unsetCursor) and leaves a core dump.
+stop() {
+    local p; p=$(cat "$pidf" 2>/dev/null) || return 0
+    [[ $p =~ ^[0-9]+$ && $(readlink "/proc/$p/exe") == */quickshell ]] || return 0
+    kill "$p"; for _ in {1..20}; do kill -0 "$p" 2>/dev/null || return 0; sleep .1; done; kill -9 "$p" 2>/dev/null
+}
+alive() { hyprctl layers | grep -q 'namespace: moonware-bar'; }
+heavy() {   # stays running as the supervisor
+    exec 9>"$XDG_RUNTIME_DIR/mw-bar.lock"; flock -w 3 9 || exit 0
+    try=0
+    while [[ -e $flag ]]; do
+        began=$SECONDS
+        # Quickshell's own crash recovery would restart it behind our back.
+        QS_DISABLE_CRASH_HANDLER=1 MOONWARE_BAR_PINNED=$([[ -e $pin ]] && echo 1) qs -n -p "$dir" >/dev/null 2>&1 9>&- & pid=$!; echo "$pid" >"$pidf"
+        for _ in {1..40}; do alive && break; kill -0 "$pid" 2>/dev/null || break; sleep .2; done
+        if alive; then pkill -u "$UID" -x waybar; else kill "$pid" 2>/dev/null; fi
+        wait "$pid"
+        [[ -e $flag ]] || break
+        # One quick restart if it had been running fine, otherwise give up.
+        (( SECONDS-began > 60 && try++ < 3 )) && continue
+        light; note 'Heavy bar stopped' 'The light bar is back. Try again in the control center, Display.'; exit 1
+    done
+    light
+}
+case "${1:-}" in
+    start) if [[ -e $flag && -r $dir/shell.qml ]]; then heavy; else light; fi ;;
+    heavy) touch "$flag"; setsid -f "$0" start >/dev/null 2>&1 ;;
+    light) rm -f "$flag"; light; stop; true ;;
+    toggle) if alive; then exec "$0" light; else exec "$0" heavy; fi ;;
+    pin) # heavy only: always visible, or hidden on empty workspaces
+        alive || exit 0
+        if [[ -e $pin ]]; then rm -f "$pin"; on=false; else touch "$pin"; on=true; fi
+        qs ipc -p "$dir" call bar pin "$on" >/dev/null ;;
+    on?) alive ;;
+    *) echo 'Usage: bar start|light|heavy|toggle|pin|on?' >&2; exit 2 ;;
+esac

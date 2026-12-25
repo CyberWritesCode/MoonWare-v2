@@ -1,8 +1,29 @@
 # MoonWare v2
 
-A Cyberpunk-style Hyprland desktop for Arch Linux: four district wallpapers that recolour everything, a control center, RELIC system diagnostics, a volume OSD, a Spotify player card, a lock screen with level bars and a matching login screen.
+A Cyberpunk-style Hyprland desktop for Arch Linux: ten district wallpapers that recolour everything, a control center, RELIC system diagnostics, a volume OSD, a Spotify player card, a lock screen with level bars and a matching login screen.
 
 This is one person's setup, shared so friends can try it. Use a virtual machine.
+
+![Kabuki with the control center](pics/kabuki.jpg)
+
+| Westbrook, terminal | Dogtown, RELIC diagnostics |
+| --- | --- |
+| ![Terminal on Westbrook](pics/westbrook.jpg) | ![RELIC on Dogtown](pics/dogtown.jpg) |
+
+![The ten districts](pics/districts.jpg)
+
+## Shizuka
+
+> **Very early development, and heavily opinionated.** This is one person's idea of a quiet place. Things will change or break, and most of them are not settings.
+
+![Shizuka with the heavy bar](pics/shizuka.jpg)
+
+Shizuka is the calm one: a teahouse by the water, for music and a breather. **Super + Z** takes you there, on an empty workspace, and back again.
+
+- No glitches. Petals fall instead of rain.
+- Going there resumes Spotify if it is open. The moon's reflection moves with the song. Other players are not supported yet.
+- It is made for the heavy bar (below), where it gets its own small, quiet top bar.
+- Petals and reflection need **Live rain** on (control center, Display), a charger and an empty workspace. The installer turns Live rain off in VMs.
 
 ## Try it
 
@@ -39,10 +60,20 @@ You can read [install.sh](install.sh) first. It updates the system, installs pac
 | Super + Enter | Terminal |
 | Super + Ctrl + C | Control center |
 | Super + Ctrl + Shift + W | Next wallpaper |
+| Super + Z | Shizuka and back |
+| Super + Ctrl + B | Pin or hide the heavy bar |
 | Super + R | RELIC diagnostics |
 | Super + L | Lock |
 
 If your VM software catches the Super key, turn on its "grab keyboard" option.
+
+## Two bars
+
+The default bar is Waybar: light and steady. **Heavy bar** in the control center, under Display, switches to an animated one made with Quickshell. It hides on empty workspaces until the mouse is at the edge, shows cover art and level bars for Spotify, and has a dock that grows under the mouse. It needs about 250 MB of memory. If it crashes, Waybar comes back by itself. Known issue: right-click menus on tray icons may not open.
+
+## Glitches
+
+Windows tear for a moment when they open or close, the wallpaper flickers now and then, and changing it sets off a storm. Turn off **Live rain** to stop all of that. The lock screen glitch only runs on a charger. Shizuka has none of it.
 
 Dogtown is the test zone. Experiments such as the skyline visualizer and the CRT effect only run on that wallpaper.
 

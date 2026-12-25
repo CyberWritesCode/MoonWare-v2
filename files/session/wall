@@ -6,15 +6,32 @@ mkdir -p "$XDG_CACHE_HOME"
 exec 9>"$XDG_RUNTIME_DIR/mw-wall.lock"
 flock -n 9 || exit 0
 name=$(cat "$XDG_CACHE_HOME/current" 2>/dev/null || echo night-city)
-case "$name" in night-city|pacifica|kabuki|dogtown) ;; *) name=night-city;; esac
+names=(night-city pacifica kabuki dogtown watson westbrook city-center heywood santo-domingo badlands shizuka)
+known() { [[ " ${names[*]} " == *" $1 "* && -f walls/$1.png ]]; }
+known "$name" || name=night-city
 if ! awww query -n mw2 >/dev/null 2>&1; then
  awww-daemon -n mw2 --no-cache 9>&- >"$XDG_CACHE_HOME/wall.log" 2>&1 &
  for i in {1..50}; do awww query -n mw2 2>/dev/null | grep -q 'x' && break; sleep .1; done
 fi
 case "${1:-restore}" in
- next) case "$name" in night-city) name=pacifica;; pacifica) name=kabuki;; kabuki) name=dogtown;; dogtown) name=night-city;; esac ;;
- night-city|kabuki|pacifica|dogtown) name=$1;;
+ next) # the next one that is installed
+  for i in "${!names[@]}"; do [[ ${names[i]} == "$name" ]] && break; done
+  for ((k = 1; k <= ${#names[@]}; k++)); do n=${names[(i + k) % ${#names[@]}]}; known "$n" && { name=$n; break; }; done ;;
+ calm) # there and back again
+  if [[ $name == shizuka ]]; then name=$(cat "$XDG_CACHE_HOME/before-calm" 2>/dev/null || echo night-city); known "$name" || name=night-city
+   back=$(cat "$XDG_CACHE_HOME/before-calm-ws" 2>/dev/null || true); rm -f "$XDG_CACHE_HOME/before-calm-ws"
+   if [[ $back =~ ^[0-9]+$ ]]; then hyprctl dispatch "hl.dsp.focus({workspace=$back})" >/dev/null 2>&1 || true; fi
+  elif known shizuka; then echo "$name" >"$XDG_CACHE_HOME/before-calm"; name=shizuka
+   # An empty workspace too. Windows stay where they are.
+   read -r ws count < <(hyprctl activeworkspace 2>/dev/null | awk '/^workspace /{i=$2=="ID"?$3:$2} $1=="windows:"{print i,$2}') || true
+   if [[ ${ws:-} =~ ^[0-9]+$ && ${count:-0} -gt 0 ]]; then
+    echo "$ws" >"$XDG_CACHE_HOME/before-calm-ws"; hyprctl dispatch 'hl.dsp.focus({workspace="emptym"})' >/dev/null 2>&1 || true
+   fi; fi ;;
+ *) if known "${1:-}"; then name=$1; fi ;;
 esac
+[[ -f walls/$name.png ]] || name=night-city
 awww img -n mw2 "$PWD/walls/$name.png" -t fade --transition-duration 0.42 --transition-fps 30
 echo "$name" >"$XDG_CACHE_HOME/current"
 "$PWD/tint" "$name" 9>&- || true
+# Going to Shizuka on purpose resumes Spotify. Cycling past it or logging in does not.
+if [[ $name == shizuka && ${1:-} =~ ^(calm|shizuka)$ ]]; then timeout 3 playerctl -p spotify play >/dev/null 2>&1 9>&- || true; fi

@@ -30,7 +30,7 @@ hl.on("hyprland.start",function()
  hl.exec_cmd("~/MoonWare-v2/session/power.py")
  hl.exec_cmd("~/MoonWare-v2/session/night daemon")
  hl.exec_cmd("~/MoonWare-v2/session/rain start")
- for _,cmd in ipairs({"waybar -c ~/MoonWare-v2/session/waybar/config.jsonc -s ~/MoonWare-v2/session/waybar/style.css","swaync -s ~/MoonWare-v2/session/notifications/style.css -c ~/MoonWare-v2/session/notifications/config.json","~/MoonWare-v2/session/clips watch","hypridle -c ~/MoonWare-v2/session/hypr/hypridle.conf"}) do hl.exec_cmd(cmd) end
+ for _,cmd in ipairs({"~/MoonWare-v2/session/bar start","swaync -s ~/MoonWare-v2/session/notifications/style.css -c ~/MoonWare-v2/session/notifications/config.json","~/MoonWare-v2/session/clips watch","hypridle -c ~/MoonWare-v2/session/hypr/hypridle.conf"}) do hl.exec_cmd(cmd) end
 end)
 local d=hl.dsp
 local function bind(key,action,opts) hl.bind("SUPER + "..key,action,opts) end
@@ -68,6 +68,8 @@ hl.bind("SUPER" .. " + SHIFT + up", hl.dsp.window.resize({ x = 0, y = -100, rela
 hl.layer_rule({ match = { namespace = "moonware-osd" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "moonware-player" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "moonware-rain" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "moonware-bar" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "moonware-dock" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "moonware-keys" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "moonware-colour" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "moonware-glitch" }, no_anim = true })
@@ -85,6 +87,8 @@ hl.on("config.reloaded", function() hl.exec_cmd("~/MoonWare-v2/session/crt sync"
 
 
 bind("CTRL + SHIFT + W",d.exec_cmd("~/MoonWare-v2/session/wall next"))
+bind("CTRL + B",d.exec_cmd("~/MoonWare-v2/session/bar pin"),{description="Pin or hide the heavy bar"})
+bind("Z",d.exec_cmd("~/MoonWare-v2/session/wall calm"),{description="Quiet place, and back"})
 
 bind("CTRL + C",d.exec_cmd("~/MoonWare-v2/session/center"))
 

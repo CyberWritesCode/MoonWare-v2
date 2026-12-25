@@ -36,11 +36,18 @@ Rectangle {
 
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     property bool busy: false
-    // Desktop wallpaper choice. Only a name is read, and only these four are accepted.
+    // Desktop wallpaper choice. Only a name is read, and only names in this list are accepted.
     Settings { id: choice; location: "file:///var/lib/moonware-greeter/theme.conf"; property string district: "night-city" }
     readonly property var palettes: ({
         "night-city": ["#55edfa","#ff5266"], "pacifica": ["#5cc8ff","#ff5c8a"],
-        "kabuki": ["#ff7ac6","#b983ff"], "dogtown": ["#8dff6a","#ff8a3d"] })
+        "kabuki": ["#ff7ac6","#b983ff"], "dogtown": ["#8dff6a","#ff8a3d"], "watson": ["#3fdcc8","#ff7a45"],
+        "westbrook": ["#b992ff","#ff8fa8"],
+        "city-center": ["#dbe7f7","#e0b04a"],
+        "heywood": ["#ff9a6b","#35cfa0"],
+        "santo-domingo": ["#ffc42e","#ff6a3a"],
+        "badlands": ["#e8b98a","#5fc7d8"],
+        "shizuka": ["#f3b3bd","#ecb56c"],
+ })
     readonly property string district: palettes.hasOwnProperty(choice.district) ? choice.district : "night-city"
     readonly property color accent: palettes[district][0]
     readonly property color hot: palettes[district][1]

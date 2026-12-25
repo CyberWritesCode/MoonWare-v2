@@ -9,9 +9,9 @@ wall="$HOME/MoonWare-v2/session/walls/$(cat "$cache/current" 2>/dev/null || echo
 # Level bars for the lock screen, from the output monitor, only while locked.
 ln -sfn "$XDG_RUNTIME_DIR/mw-bars" "$cache/bars"
 "$HOME/MoonWare-v2/session/nowplaying" --lock >/dev/null 2>&1 & bars=$!
-# Dogtown experiment, on AC only: glitch bursts. Other wallpapers use the plain config.
+# Glitch bursts, on AC only and never on a calm wallpaper. Otherwise the plain config is used.
 session="$HOME/MoonWare-v2/session" conf=hyprlock.conf fx=
-if grep -qs '"lab": true' "$session/accent/deck.json" && ! grep -qs Discharging /sys/class/power_supply/BAT*/status; then
+if ! grep -qs Discharging /sys/class/power_supply/BAT*/status && ! grep -qs '"calm": true' "$session/accent/deck.json"; then
     conf=hyprlock-dogtown.conf
     "$session/lockfx" >/dev/null 2>&1 & fx=$!
 fi

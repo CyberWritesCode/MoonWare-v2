@@ -14,32 +14,34 @@ ShellRoot {
     readonly property color accent: palette.accent??"#61eaf3"
     readonly property color hot: palette.hot??"#ff526d"
     // Dogtown is the test zone. Experiments below only exist while lab is true.
+    // The glitches (storm, tearing windows, signal glitches) started there and run in every district since 2026-12-25.
     readonly property bool lab: palette.lab===true
+    // Shizuka: no glitches, petals instead of rain, and a moon reflection that moves with the music.
+    readonly property bool calm: palette.calm===true
     property int liveScreens: 0
     property string levels: ""
     // Experiment 03: bass makes the rain heavier. 0 when quiet or outside Dogtown.
     readonly property real bass: lab && levels.length>5 ? (Number(levels[0])+Number(levels[1])+Number(levels[2])+Number(levels[3])+Number(levels[4]))/35 : 0
-    // Experiment 04: signal storm when the wallpaper changes to or from Dogtown.
+    // Signal storm when the wallpaper changes.
     property string district: ""
-    property bool wasLab: false
     signal storm()
     onPaletteChanged: {
         const n=palette.name??""
         if(!n) return
-        if(district && n!==district && (lab || wasLab)) storm()
-        district=n; wasLab=palette.lab===true
+        if(district && n!==district && !palette.calm) storm()
+        district=n
     }
     Process {
-        running: root.lab && root.liveScreens>0
+        running: (root.lab || root.calm) && root.liveScreens>0
         command: [Quickshell.env("HOME")+"/MoonWare-v2/session/nowplaying","--stream"]
         stdout: SplitParser { onRead: s=>root.levels=s }
         onRunningChanged: if(!running) root.levels=""
     }
-    // Experiment 05: windows tear for a moment when they open or close. A fullscreen window on the same workspace turns it off.
+    // Windows tear for a moment when they open or close. A fullscreen window on the same workspace turns it off.
     property var boxes: ({})
     property var fresh: []
     signal rip(var box)
-    function snap() { if(lab) { if(scan.running) again.restart(); else scan.running=true } }
+    function snap() { if(scan.running) again.restart(); else scan.running=true }
     Timer { id: again; interval: 40; onTriggered: root.snap() }
     Process {
         id: scan
@@ -55,10 +57,9 @@ ShellRoot {
             root.fresh=[]
         } }
     }
-    onLabChanged: { boxes={}; fresh=[]; snap() }
+    Component.onCompleted: snap()
     Connections {
         target: Hyprland
-        enabled: root.lab
         function onRawEvent(e) {
             if(e.name==="openwindow") { root.fresh=root.fresh.concat("0x"+e.data.split(",")[0]); again.restart() }
             else if(e.name==="closewindow") { const b=root.boxes["0x"+e.data]; if(b) root.rip(b); again.restart() }
@@ -74,7 +75,7 @@ ShellRoot {
             property int frames: 0
             Connections { target: root; function onRip(b) {
                 const m=Hyprland.monitorFor(rift.modelData)
-                if(b.full || !m || m.activeWorkspace?.id!==b.ws) return
+                if(root.calm || b.full || !m || m.activeWorkspace?.id!==b.ws) return
                 rift.box=b; rift.frames=6; beat.restart()
             } }
             Timer { id: beat; interval: 45; repeat: true; onTriggered: if(--rift.frames<=0) { stop(); rift.box=null } }
@@ -170,10 +171,11 @@ ShellRoot {
                             }
                         }
                     }
-                    // Experiment 02: short signal glitches.
+                    // Short signal glitches.
                     Item {
                         id: glitch
                         anchors.fill: parent
+                        opacity: root.calm ? 0 : 1
                         visible: false
                         property int salt: 0
                         Repeater {
@@ -188,7 +190,7 @@ ShellRoot {
                         }
                         Timer {
                             property int left: 0
-                            interval: 6000; repeat: true; running: root.lab
+                            interval: 6000; repeat: true; running: !root.calm
                             onTriggered: {
                                 if(left<=0) left=5
                                 left--; glitch.salt++; glitch.visible=left>0 && left!==2
@@ -204,7 +206,7 @@ ShellRoot {
                     }
                     Timer { interval: 40; repeat: true; running: true; onTriggered: win.t+=.04*(1+root.bass*1.3) }
                     Repeater {
-                        model: 70
+                        model: root.calm ? 0 : 70
                         Rectangle {
                             readonly property real near: Math.random()
                             readonly property real seed: Math.random()*9
@@ -217,9 +219,39 @@ ShellRoot {
                             height: (16+near*34)*(1+root.bass)
                         }
                     }
+                    // Moon reflection on the water.
+                    Repeater {
+                        model: root.calm ? 16 : 0
+                        Rectangle {
+                            required property int index
+                            readonly property int level: Number(root.levels[index]??0)
+                            width: win.width*(.018+.004*(index%3)+level*.011); height: 3; radius: 2
+                            x: .599*win.width-width/2+Math.sin(win.t*.7+index*1.3)*7; y: win.height*(.685+index*.0125)
+                            color: "#f7ead6"; opacity: (.34-index*.014)*(.55+level*.07)
+                            Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutSine } }
+                            Behavior on opacity { NumberAnimation { duration: 320 } }
+                        }
+                    }
+                    // Falling petals, from the tree on the right towards the left.
+                    Repeater {
+                        model: root.calm ? 36 : 0
+                        Rectangle {
+                            required property int index
+                            readonly property real near: Math.random()
+                            readonly property real seed: Math.random()*9
+                            readonly property real cycle: seed+win.t*(.03+near*.025)
+                            readonly property real way: cycle%1
+                            readonly property real start: (index*.6180339+Math.floor(cycle)*.37)%1
+                            width: 8+near*7; height: width*.55; radius: height/2
+                            x: (.35+start*.8-way*.38)*win.width+Math.sin(cycle*19+index)*24
+                            y: way*win.height*(.72+near*.26)
+                            rotation: Math.sin(cycle*23+index)*70
+                            color: index%3 ? root.accent : "#fbd9dc"; opacity: .8*Math.min(1,way*8,(1-way)*8)
+                        }
+                    }
                     // Dim the three building signs now and then, like failing neon.
                     Repeater {
-                        model: [[.078,.285,.06,.15],[.788,.21,.05,.13],[.872,.33,.05,.11]]
+                        model: root.calm ? [] : [[.078,.285,.06,.15],[.788,.21,.05,.13],[.872,.33,.05,.11]]
                         Rectangle {
                             id: sign
                             required property var modelData

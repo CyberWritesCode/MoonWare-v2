@@ -6,7 +6,7 @@ import Quickshell.Wayland
 ShellRoot {
     // Same district the login screen showed.
     FileView { id: current; path: Quickshell.env("HOME")+"/.cache/moonware-v2/current"; blockLoading: true }
-    readonly property string district: { let n=current.text().trim(); return ["night-city","pacifica","kabuki","dogtown"].includes(n)?n:"night-city" }
+    readonly property string district: { let n=current.text().trim(); return ["night-city","pacifica","kabuki","dogtown","watson","westbrook","city-center","heywood","santo-domingo","badlands","shizuka"].includes(n)?n:"night-city" }
     id: root
     Variants {
         model: Quickshell.screens

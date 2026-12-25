@@ -12,7 +12,7 @@ PKGS=(hyprland hyprlock hypridle hyprsunset hyprpicker hyprshutdown hyprpolkitag
  ttf-jetbrains-mono-nerd noto-fonts power-profiles-daemon upower pipewire pipewire-audio pipewire-pulse wireplumber pavucontrol
  libnotify xdg-user-dirs xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xorg-xrandr qt6-svg qt6ct lua curl
  dolphin firefox fastfetch mesa)
-CONFIGS=(deck power rain relic reveal)
+CONFIGS=(bar deck power rain relic reveal)
 BINS=(moonware-fx relic relic-notify)
 
 say()  { printf '\e[1;36m◢\e[0m %s\n' "$*"; }

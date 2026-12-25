@@ -1,10 +1,11 @@
 #!/usr/bin/python3
-"""Recolour MoonWare to match a wallpaper: tint night-city|pacifica|kabuki|dogtown.
+"""Recolour MoonWare to match a wallpaper: tint NAME, one of the keys of P.
 
 Writes session/accent/*, then refreshes running parts only if something changed.
 Red stays red everywhere it means an alert.
-Dogtown is the test zone: deck.json carries lab=true there, and experiments
+Dogtown is the test zone: deck.json carries lab=true there, and new experiments
 must check it so that any other wallpaper switches them off.
+Shizuka is the quiet one: calm=true there, and every glitch must respect it.
 """
 import json,os,subprocess as sp,sys
 from pathlib import Path
@@ -12,9 +13,18 @@ D=Path(__file__).resolve().parent;A=D/'accent'
 P={'night-city':dict(accent='#61eaf3',dim='#16323f',hot='#ff526d',pop='#f2e14c'),
    'pacifica':dict(accent='#5cc8ff',dim='#13304c',hot='#ff5c8a',pop='#6ff5e2'),
    'kabuki':dict(accent='#ff7ac6',dim='#3a1a38',hot='#b983ff',pop='#f9e45b'),
-   'dogtown':dict(accent='#8dff6a',dim='#17351c',hot='#ff8a3d',pop='#ffd05c')}
-NIGHT={'night-city':'#090f1b','pacifica':'#07121f','kabuki':'#130b1b','dogtown':'#08120d'}   # terminal background
-DISCORD={'night-city':('pop','accent'),'pacifica':('accent','pop'),'kabuki':('accent','hot'),'dogtown':('accent','hot')}   # main, links
+   'dogtown':dict(accent='#8dff6a',dim='#17351c',hot='#ff8a3d',pop='#ffd05c'),
+   'watson':dict(accent='#3fdcc8',dim='#12383a',hot='#ff7a45',pop='#ffd98a'),
+   'westbrook':dict(accent='#b992ff',dim='#2c1f4d',hot='#ff8fa8',pop='#ffe3a8'),
+   'city-center':dict(accent='#dbe7f7',dim='#23344d',hot='#e0b04a',pop='#8fd0ff'),
+   'heywood':dict(accent='#ff9a6b',dim='#43222f',hot='#35cfa0',pop='#ffe27a'),
+   'santo-domingo':dict(accent='#ffc42e',dim='#3d2b10',hot='#ff6a3a',pop='#fff0a8'),
+   'badlands':dict(accent='#e8b98a',dim='#40282a',hot='#5fc7d8',pop='#ffe1b0'),
+   'shizuka':dict(accent='#f3b3bd',dim='#2c2a3c',hot='#ecb56c',pop='#8fc3b6'),}
+NIGHT={'night-city':'#090f1b','pacifica':'#07121f','kabuki':'#130b1b','dogtown':'#08120d',
+       'watson':'#071417','westbrook':'#0e0a1b','city-center':'#090f19','heywood':'#140b14','santo-domingo':'#120c08','badlands':'#140d12','shizuka':'#0a111b'}   # terminal background
+DISCORD={'night-city':('pop','accent'),'pacifica':('accent','pop'),'kabuki':('accent','hot'),'dogtown':('accent','hot'),
+         'watson':('accent','hot'),'westbrook':('accent','hot'),'city-center':('accent','hot'),'heywood':('accent','hot'),'santo-domingo':('accent','hot'),'badlands':('accent','hot'),'shizuka':('accent','hot')}   # main, links
 THEMES=[Path.home()/d/'themes' for d in ('.var/app/dev.vencord.Vesktop/config/vesktop','.config/vesktop','.config/Vencord')]
 GREETER=Path('/var/lib/moonware-greeter/theme.conf')   # login screen reads the name only
 def frame(w,h,ink,hot,fill,c=14):
@@ -45,7 +55,7 @@ def main(name,live):
      'gtk.css':''.join(f'@define-color mw_{k} {v};\n' for k,v in p.items()),
      'rofi.rasi':'* {\n'+''.join(f'    {k}: {v};\n' for k,v in p.items())+'}\n',
      'lock.conf':''.join(f'${k} = rgb({v})\n' for k,v in x.items())+f'$edge = rgba({x["accent"]}66)\n',
-     'deck.json':json.dumps(p|{'lab':name=='dogtown','name':name})+'\n','border':x['accent']+'\n'+x['hot']+'\n',
+     'deck.json':json.dumps(p|{'lab':name=='dogtown','calm':name=='shizuka','name':name})+'\n','border':x['accent']+'\n'+x['hot']+'\n',
      'kitty.conf':f'background {NIGHT[name]}\ncursor_text_color {NIGHT[name]}\ncursor {p["accent"]}\nurl_color {p["accent"]}\nselection_background {p["accent"]}\nselection_foreground {NIGHT[name]}\nactive_tab_background {p["accent"]}\nactive_tab_foreground {NIGHT[name]}\ninactive_tab_background {p["dim"]}\n',
      'launcher.svg':frame(610,470,p['accent'],p['hot'],'#0a101d'),
      'panel.svg':frame(60,60,p['accent'],p['hot'],'#0a111f'),

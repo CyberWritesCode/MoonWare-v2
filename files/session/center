@@ -129,9 +129,11 @@ def display():
                 button(r,'Laptop '+str(hz)+' Hz',lambda rate=hz:adjust([str(D/'displays'),'mode',str(rate)]),'selected' if round(laptop['refreshRate'])==hz else '')
     button(r,'Wake screens',lambda:launch(str(D/'displays'),'wake'))
     label(body,'WALLPAPER    /    ALL DISPLAYS','title')
-    r=add(body,row(True))
     selected=Path.home()/'.cache/moonware-v2/current'
-    for n in ('night-city','pacifica','kabuki','dogtown'):
+    names=[n for n in ('night-city','pacifica','kabuki','dogtown','watson','westbrook','city-center','heywood','santo-domingo','badlands','shizuka') if (D/'walls'/(n+'.png')).is_file()]
+    grid=add(body,Gtk.Grid(column_spacing=8,row_spacing=8,column_homogeneous=True))
+    for i,n in enumerate(names):
+        r=row(True);r.set_hexpand(True);grid.attach(r,i%5,i//5,1,1)
         b=button(r,n.replace('-',' ').title(),lambda name=n:adjust([str(D/'wall'),name]),'selected' if selected.exists() and selected.read_text().strip()==n else '')
         pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(D/'walls'/(n+'.png')),98,56,True)
         b.set_image(Gtk.Image.new_from_pixbuf(pix))
@@ -143,6 +145,9 @@ def display():
     rain=not (Path.home()/'.cache/moonware-v2/rain-off').exists()
     button(r,'Night light',lambda:adjust([str(D/'night'),'toggle']),'selected' if warm else '')
     button(r,'Live rain',lambda:adjust([str(D/'rain'),'toggle']),'selected' if rain else '')
+    if (Path.home()/'.config/moonware-bar/shell.qml').is_file():
+        heavy=(Path.home()/'.cache/moonware-v2/bar-heavy').exists()
+        button(r,'Heavy bar',lambda:adjust([str(D/'bar'),'light' if heavy else 'heavy']),'selected' if heavy else '')
 actions={'Log out':('Close apps and return to the login screen.',['hyprshutdown']),
 'Suspend':('Keep apps in RAM. Battery continues to drain.',['systemctl','suspend']),
 'Hibernate':('Save RAM to disk and power off. Slower wake.',['systemctl','hibernate']),
