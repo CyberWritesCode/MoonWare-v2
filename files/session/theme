@@ -16,6 +16,7 @@ from pathlib import Path
 H=Path.home();S=Path(__file__).resolve().parent;W=S/'walls';MINE=H/'.config/moonware-themes';HIDDEN=MINE/'hidden'
 CURRENT=H/'.cache/moonware-v2/current'
 BUILTIN=['night-city','pacifica','kabuki','dogtown','watson','westbrook','city-center','heywood','santo-domingo','badlands','shizuka']
+EFFECTS=('rain','petals','fog','steam','searchlights','sparks','lanterns','traffic','confetti','smoke','dust','stars','none')
 KEYS=('accent','dim','hot','pop','night')
 NAME=re.compile(r'[a-z0-9][a-z0-9-]{0,23}');HEX=re.compile(r'#[0-9a-fA-F]{6}')
 def problems(d):
@@ -29,6 +30,7 @@ def problems(d):
     if not isinstance(t,dict):return out+['theme.json must be an object']
     out+=[f'"{k}" must be a colour like "#61eaf3"' for k in KEYS if not HEX.fullmatch(str(t.get(k,'')))]
     if not isinstance(t.get('calm',False),bool):out.append('"calm" must be true or false')
+    if t.get('effect','rain') not in EFFECTS:out.append('"effect" must be one of: '+', '.join(EFFECTS))
     return out
 def own():
     """{name: colours} of every usable theme in ~/.config/moonware-themes."""

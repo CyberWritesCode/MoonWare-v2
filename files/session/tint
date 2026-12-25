@@ -30,6 +30,9 @@ NIGHT={'night-city':'#090f1b','pacifica':'#07121f','kabuki':'#130b1b','dogtown':
 DISCORD={'night-city':('pop','accent'),'pacifica':('accent','pop'),'kabuki':('accent','hot'),'dogtown':('accent','hot'),
          'watson':('accent','hot'),'westbrook':('accent','hot'),'city-center':('accent','hot'),'heywood':('accent','hot'),'santo-domingo':('accent','hot'),'badlands':('accent','hot'),'shizuka':('accent','hot')}   # main, links
 CALM={'shizuka'}
+# Fastfetch frame: (top, bottom), 14 characters at most. The template is ~/.config/fastfetch/config.jsonc.
+FF={'night-city':('NC','SECTOR 07'),'pacifica':('PAC','WEST WIND'),'kabuki':('KBK','THE MARKET'),'dogtown':('DT','LAB ZONE'),
+    'watson':('WAT','NORTHSIDE'),'westbrook':('WB','JAPANTOWN'),'city-center':('CC','CORPO PLAZA'),'heywood':('HEY','THE GLEN'),'santo-domingo':('SD','ARROYO'),'badlands':('BL','OPEN ROAD'),'shizuka':('SHIZUKA','')}
 _l=SourceFileLoader('mwtheme',str(D/'theme'));_m=importlib.util.module_from_spec(importlib.util.spec_from_loader('mwtheme',_l));_l.exec_module(_m)
 OWN=_m.own()   # themes from ~/.config/moonware-themes, see session/theme
 for _n,_t in OWN.items():
@@ -37,6 +40,10 @@ for _n,_t in OWN.items():
     if _t.get('calm'):CALM.add(_n)
 THEMES=[Path.home()/d/'themes' for d in ('.var/app/dev.vencord.Vesktop/config/vesktop','.config/vesktop','.config/Vencord')]
 GREETER=Path('/var/lib/moonware-greeter/theme.conf')   # login screen reads the name only
+# What moves on the empty desktop, drawn by moonware-rain. Own themes: "effect" in theme.json.
+FX={'night-city':'rain','pacifica':'fog','kabuki':'steam','dogtown':'searchlights','watson':'sparks','westbrook':'lanterns','city-center':'traffic',
+    'heywood':'confetti','santo-domingo':'smoke','badlands':'dust','shizuka':'petals'}
+def effect(name):return OWN.get(name,{}).get('effect') or FX.get(name) or ('petals' if name in CALM else 'rain')
 def frame(w,h,ink,hot,fill,c=14):
     lines=''.join(f'<rect x="3" y="{y}" width="{w-6}" height="1"/>' for y in range(4,h-3,3)) if h>100 else ''
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
@@ -59,14 +66,25 @@ def discord(name):
             if f.is_file() and f.read_text()==css:continue
             t=d/'.moonware.tmp';t.write_text(css);t.replace(f)
         except OSError as e:print('Discord theme not updated:',e,file=sys.stderr)
+def fetch(name):
+    """The fastfetch config in this theme's colours, or '' without a template. Anything not found in it is left alone."""
+    try:s=(Path.home()/'.config/fastfetch/config.jsonc').read_text()
+    except OSError:return ''
+    p=P[name];top,low=FF.get(name,(name.upper()[:8],'OWN ZONE'))
+    for a,b in (('ff5266',p['hot']),('55edfa',p['accent']),('f8e55a',p['pop'])):s=s.replace('#'+a,b)
+    s=s.replace('┌─ NC $3// $2ARCH ──────┐',f'┌─ {top} $3// $2ARCH '+'─'*(8-len(top))+'┐')
+    s=s.replace('└─────── $1SECTOR 07 $2─┘','└'+'─'*(16-len(low))+f' $1{low} $2─┘' if low else '└'+'─'*19+'┘')
+    if name in CALM:s=s.replace('▌▍▎▌▌▎▍ ▌▎▍▌▌ ▎▍▌',' '*17).replace('╱╱ ','')
+    return s
 def main(name,live):
     p=P[name];x={k:v[1:] for k,v in p.items()}
     files={
      'gtk.css':''.join(f'@define-color mw_{k} {v};\n' for k,v in p.items()),
      'rofi.rasi':'* {\n'+''.join(f'    {k}: {v};\n' for k,v in p.items())+'}\n',
      'lock.conf':''.join(f'${k} = rgb({v})\n' for k,v in x.items())+f'$edge = rgba({x["accent"]}66)\n',
-     'deck.json':json.dumps(p|{'lab':name=='dogtown','calm':name in CALM,'own':name in OWN,'name':name})+'\n','border':x['accent']+'\n'+x['hot']+'\n',
+     'deck.json':json.dumps(p|{'lab':name=='dogtown','calm':name in CALM,'own':name in OWN,'name':name,'fx':effect(name)})+'\n','border':x['accent']+'\n'+x['hot']+'\n',
      'kitty.conf':f'background {NIGHT[name]}\ncursor_text_color {NIGHT[name]}\ncursor {p["accent"]}\nurl_color {p["accent"]}\nselection_background {p["accent"]}\nselection_foreground {NIGHT[name]}\nactive_tab_background {p["accent"]}\nactive_tab_foreground {NIGHT[name]}\ninactive_tab_background {p["dim"]}\n',
+     'fastfetch.jsonc':fetch(name),
      'launcher.svg':frame(610,470,p['accent'],p['hot'],'#0a101d'),
      'panel.svg':frame(60,60,p['accent'],p['hot'],'#0a111f'),
      'alert.svg':frame(60,60,'#ff526d','#ff526d','#210f1a')}

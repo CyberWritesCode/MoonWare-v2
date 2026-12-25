@@ -91,6 +91,26 @@ You are not stuck with my ideas: [THEMES.md](THEMES.md) explains how to make you
 
 The default bar is Waybar: light and steady. **Heavy bar** in the control center, under Display, switches to an animated one made with Quickshell. It hides on empty workspaces until the mouse is at the edge, shows cover art and level bars for Spotify, and has a dock that grows under the mouse. It needs about 250 MB of memory. If it crashes, Waybar comes back by itself. Known issue: right-click menus on tray icons may not open.
 
+## Effects
+
+Every theme has something of its own moving on the empty desktop.
+
+| Theme | Effect |
+| --- | --- |
+| Night City | Neon rain |
+| Pacifica | Fog drifting in from the sea, light on the water |
+| Kabuki | Steam rising from the street, and the signs flicker more |
+| Dogtown | Rain, and searchlights from the top of the pyramid |
+| Watson | Welding sparks falling from the cranes |
+| Westbrook | Paper lanterns floating up |
+| City Center | Flying cars that pass behind the towers |
+| Heywood | Slow confetti and fireflies |
+| Santo Domingo | Smoke from the chimneys, embers in the air |
+| Badlands | Wind, sand, and a tumbleweed now and then |
+| Shizuka | Falling petals, and a moon reflection that follows the music |
+
+They only run on a charger and on empty workspaces. **Live rain** in the control center, under Display, turns them all off. Your own themes can use any of them: see [THEMES.md](THEMES.md).
+
 ## Glitches
 
 Windows tear for a moment when they open or close, the wallpaper flickers now and then, and changing it sets off a storm. Turn off **Live rain** to stop all of that. The lock screen glitch only runs on a charger. Shizuka has none of it.

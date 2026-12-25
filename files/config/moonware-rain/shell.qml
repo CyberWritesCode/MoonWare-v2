@@ -18,6 +18,8 @@ ShellRoot {
     readonly property bool lab: palette.lab===true
     // Shizuka: no glitches, petals instead of rain, and a moon reflection that moves with the music.
     readonly property bool calm: palette.calm===true
+    // What moves on this theme, see Effects.qml. Set by session/tint.
+    readonly property string fx: palette.fx??(calm ? "petals" : "rain")
     property int liveScreens: 0
     property string levels: ""
     // Experiment 03: bass makes the rain heavier. 0 when quiet or outside Dogtown.
@@ -206,7 +208,7 @@ ShellRoot {
                     }
                     Timer { interval: 40; repeat: true; running: true; onTriggered: win.t+=.04*(1+root.bass*1.3) }
                     Repeater {
-                        model: root.calm ? 0 : 70
+                        model: root.fx==="rain" || root.fx==="searchlights" ? 70 : 0
                         Rectangle {
                             readonly property real near: Math.random()
                             readonly property real seed: Math.random()*9
@@ -219,6 +221,7 @@ ShellRoot {
                             height: (16+near*34)*(1+root.bass)
                         }
                     }
+                    Effects { anchors.fill: parent; name: root.fx; t: win.t; accent: root.accent; hot: root.hot; pop: root.palette.pop??"#f2e14c"; own: root.palette.own===true }
                     // Moon reflection on the water.
                     Repeater {
                         model: root.palette.name==="shizuka" ? 16 : 0
@@ -234,7 +237,7 @@ ShellRoot {
                     }
                     // Falling petals, from the tree on the right towards the left.
                     Repeater {
-                        model: root.calm ? 36 : 0
+                        model: root.fx==="petals" ? 36 : 0
                         Rectangle {
                             required property int index
                             readonly property real near: Math.random()
@@ -249,9 +252,11 @@ ShellRoot {
                             color: index%3 ? root.accent : "#fbd9dc"; opacity: .8*Math.min(1,way*8,(1-way)*8)
                         }
                     }
-                    // Dim the three building signs now and then, like failing neon. Only the built-in pictures have them.
+                    // Dim the three building signs now and then, like failing neon. Only the built-in pictures have them, and the desert has none.
                     Repeater {
-                        model: root.calm || root.palette.own ? [] : [[.078,.285,.06,.15],[.788,.21,.05,.13],[.872,.33,.05,.11]]
+                        readonly property var signs: [[.078,.285,.06,.15],[.788,.21,.05,.13],[.872,.33,.05,.11]]
+                        model: root.calm || root.palette.own || root.palette.name==="badlands" ? [] :
+                            signs
                         Rectangle {
                             id: sign
                             required property var modelData
@@ -265,7 +270,7 @@ ShellRoot {
                                     if(sign.blinks===0) sign.blinks=5+2*Math.floor(Math.random()*3)
                                     sign.blinks--
                                     sign.opacity=sign.blinks%2 ? .35+Math.random()*.35 : 0
-                                    interval=sign.blinks ? 45+Math.random()*90 : 4000+Math.random()*12000
+                                    interval=sign.blinks ? 45+Math.random()*90 : (4000+Math.random()*12000)*(root.fx==="steam" ? .35 : 1)   // Kabuki flickers more
                                 }
                             }
                         }

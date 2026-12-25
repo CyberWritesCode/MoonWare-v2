@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-25, evening: effects
+
+### Added
+
+- Every theme has its own effect instead of the same rain: fog in Pacifica, steam in Kabuki, searchlights in Dogtown, welding sparks in Watson, lanterns in Westbrook, air traffic in City Center, confetti and fireflies in Heywood, chimney smoke in Santo Domingo, sand and a tumbleweed in the Badlands. Night City keeps the rain and Shizuka the petals.
+- `"effect"` in your own `theme.json` picks any of them, plus `stars` and `none`. [THEMES.md](THEMES.md) has the list.
+
+### Changed
+
+- Kabuki's signs flicker more. The Badlands no longer dim signs that are not there.
+
 ## 2026-12-25
 
 ### Added
